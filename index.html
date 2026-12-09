@@ -244,6 +244,8 @@
   .rc-cat[data-c="fru"] .rc-box { background: var(--tg-fru); border-color: var(--tg-fru-ln); }
   .rc-cat[data-c="org"] .rc-box { background: var(--tg-org); border-color: var(--tg-org-ln); }
   .rc-cat[data-c="yel"] .rc-box { background: var(--tg-yel); border-color: var(--tg-yel-ln); }
+  .rc-cat[data-c="premium"] .rc-box { border-color: var(--tg-prem); border-width: 3px; }
+  .rc-cat[data-c="prime"] .rc-box { border: 3px solid transparent; background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(135deg, #8a6a14 0%, #f7e08a 22%, #c99a2e 45%, #fff4b8 60%, #b58a1c 80%, #e9c85c 100%) border-box; }
   .rc-cat[data-c="flo"] .rc-box { background: var(--tg-flo); border-color: var(--tg-flo-ln); }
   .rc-cat input:checked + .rc-box::after { content: "\2713"; font-size: 14px; font-weight: 800; line-height: 1; color: var(--ink); }
   .rc-cat input:focus-visible + .rc-box { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -253,6 +255,8 @@
   .rc-sw { width: 40px; height: 24px; border-radius: 999px; background: var(--card); border: 2px solid var(--card-line); position: relative; flex: none; transition: background .15s; }
   .rc-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink-soft); transition: transform .15s, background .15s; }
   .rc-toggle input:checked + .rc-sw { background: var(--tg-prem); border-color: var(--tg-prem); }
+  .rc-gold input:checked + .rc-sw { background: linear-gradient(135deg, #8a6a14 0%, #f7e08a 22%, #c99a2e 45%, #fff4b8 60%, #b58a1c 80%, #e9c85c 100%); border-color: #b58a1c; }
+  .rc-gold input:checked + .rc-sw::after { box-shadow: 0 1px 2px rgba(0,0,0,.35); }
   .rc-toggle input:checked + .rc-sw::after { transform: translateX(16px); background: #fff; }
   .rc-toggle input:focus-visible + .rc-sw { outline: 3px solid var(--focus); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .rc-sw, .rc-sw::after { transition: none; } }
@@ -264,12 +268,17 @@
   .rc-tag { font-size: calc(var(--s, 1) * 1rem); font-family: var(--font-body); font-weight: 700; line-height: 1.1; color: var(--ink); background: var(--card); border: 2px solid var(--card-line); border-radius: 999px; padding: .38em .8em; cursor: pointer; }
   .rc-tag small { font-size: .7em; opacity: .7; margin-left: .35em; }
   .rc-tag:hover { border-color: var(--line); }
-  .rc-tag[data-cat="sea"] { background: var(--tg-sea); border-color: var(--tg-sea-ln); }
-  .rc-tag[data-cat="veg"] { background: var(--tg-veg); border-color: var(--tg-veg-ln); }
-  .rc-tag[data-cat="fru"] { background: var(--tg-fru); border-color: var(--tg-fru-ln); }
-  .rc-tag[data-cat="flo"] { background: var(--tg-flo); border-color: var(--tg-flo-ln); }
-  .rc-tag[data-cat="org"] { background: var(--tg-org); border-color: var(--tg-org-ln); }
-  .rc-tag[data-cat="yel"] { background: var(--tg-yel); border-color: var(--tg-yel-ln); }
+  .rc-tag[data-cat="sea"] { --fill: var(--tg-sea); background: var(--tg-sea); border-color: var(--tg-sea-ln); }
+  .rc-tag[data-cat="veg"] { --fill: var(--tg-veg); background: var(--tg-veg); border-color: var(--tg-veg-ln); }
+  .rc-tag[data-cat="fru"] { --fill: var(--tg-fru); background: var(--tg-fru); border-color: var(--tg-fru-ln); }
+  .rc-tag[data-cat="flo"] { --fill: var(--tg-flo); background: var(--tg-flo); border-color: var(--tg-flo-ln); }
+  .rc-tag[data-cat="org"] { --fill: var(--tg-org); background: var(--tg-org); border-color: var(--tg-org-ln); }
+  .rc-tag[data-cat="yel"] { --fill: var(--tg-yel); background: var(--tg-yel); border-color: var(--tg-yel-ln); }
+  .rc-tag[data-prime="1"] {
+    --gold: linear-gradient(135deg, #8a6a14 0%, #f7e08a 22%, #c99a2e 45%, #fff4b8 60%, #b58a1c 80%, #e9c85c 100%);
+    border: 3px solid transparent; padding: calc(.38em - 1px) calc(.8em - 1px);
+    background: linear-gradient(var(--fill, var(--card)), var(--fill, var(--card))) padding-box, var(--gold) border-box;
+  }
   .rc-tag[data-prem="1"] { border-color: var(--tg-prem); border-width: 3px; padding: calc(.38em - 1px) calc(.8em - 1px); }
   .rc-tag[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 1px; }
   .rc-tag[aria-pressed="true"]:not([data-cat]) { background: var(--bar); color: var(--bar-fg); border-color: var(--bar); }
@@ -1607,10 +1616,11 @@
   board.className = 'board rc-board';
   board.setAttribute('aria-label', 'Recipes');
   board.innerHTML = '<div class="rc-tags"><div class="rc-tags-head"><h2 id="rc-tags-h">Filter by ingredient</h2>' +
-    '<div class="rc-actions"><label class="rc-toggle"><input type="checkbox" id="rc-prem"><span class="rc-sw" aria-hidden="true"></span><span>Premium only</span></label>' +
+    '<div class="rc-actions"><label class="rc-toggle"><input type="checkbox" id="rc-prem" checked><span class="rc-sw" aria-hidden="true"></span><span>Premium tags</span></label>' +
+    '<label class="rc-toggle rc-gold"><input type="checkbox" id="rc-prime" checked><span class="rc-sw" aria-hidden="true"></span><span>Prime tags</span></label>' +
     '<button type="button" class="rc-clear" id="rc-clear" hidden>Clear filters</button></div></div>' +
     '<fieldset class="rc-cats" id="rc-cats"><legend>Show tags for</legend>' +
-    [['sea', 'Seafood'], ['veg', 'Vegetable'], ['fru', 'Fruit'], ['org', 'Milk, meat &amp; egg'], ['yel', 'Grain'], ['flo', 'Flower']].map(function (c) {
+    [['sea', 'Seafood'], ['veg', 'Vegetable'], ['fru', 'Fruit'], ['org', 'Milk, meat &amp; egg'], ['yel', 'Grain'], ['flo', 'Flower'], ['premium', 'Premium only'], ['prime', 'Prime only']].map(function (c) {
       return '<label class="rc-cat" data-c="' + c[0] + '"><input type="checkbox" value="' + c[0] + '"><span class="rc-box" aria-hidden="true"></span>' + c[1] + '</label>';
     }).join('') + '</fieldset>' +
     '<div class="rc-cloud" id="rc-cloud" role="group" aria-labelledby="rc-tags-h"></div>' +
@@ -1642,18 +1652,28 @@
   }
   cloud.innerHTML = names.map(function (n) {
     var size = (0.85 + 0.5 * Math.sqrt((counts[n] - 1) / Math.max(1, max - 1))).toFixed(2);
-    return '<button type="button" class="rc-tag" aria-pressed="false" style="--s:' + size + '"' + (catOf(n) ? ' data-cat="' + catOf(n) + '"' : '') + (/^Premium /.test(n) ? ' data-prem="1"' : '') + ' data-tag="' + n.replace(/"/g, '&quot;') + '">' +
+    return '<button type="button" class="rc-tag" aria-pressed="false" style="--s:' + size + '"' + (catOf(n) ? ' data-cat="' + catOf(n) + '"' : '') + (/^Premium /.test(n) ? ' data-prem="1"' : '') + (/^Prime /.test(n) ? ' data-prime="1"' : '') + ' data-tag="' + n.replace(/"/g, '&quot;') + '">' +
       n.replace(/&/g, '&amp;') + '<small aria-hidden="true">' + counts[n] + '</small></button>';
   }).join('');
-  var clear = board.querySelector('#rc-clear'), empty = board.querySelector('#rc-empty'), prem = board.querySelector('#rc-prem'), catBox = board.querySelector('#rc-cats');
+  var clear = board.querySelector('#rc-clear'), empty = board.querySelector('#rc-empty'), prem = board.querySelector('#rc-prem'), prime = board.querySelector('#rc-prime'), catBox = board.querySelector('#rc-cats');
 
+  function tierOf(l) { return /^Premium /.test(l) ? 'premium' : /^Prime /.test(l) ? 'prime' : 'base'; }
   function apply() {
-    var cats = Array.prototype.slice.call(catBox.querySelectorAll('input:checked')).map(function (i) { return i.value; });
+    var on = Array.prototype.slice.call(catBox.querySelectorAll('input:checked')).map(function (i) { return i.value; });
+    var tiers = on.filter(function (v) { return v === 'premium' || v === 'prime'; });
+    var cats = on.filter(function (v) { return v !== 'premium' && v !== 'prime'; });
+    /* A label passes when it is in a checked kind and a checked tier (each only when something is checked). */
+    function labelOk(l) {
+      return (!cats.length || cats.indexOf(catOf(l)) > -1) && (!tiers.length || tiers.indexOf(tierOf(l)) > -1);
+    }
+    function tierShown(l) {
+      var t = tierOf(l);
+      return t === 'base' || tiers.indexOf(t) > -1 || (t === 'premium' ? prem.checked : prime.checked);
+    }
     var shown = [];
     cards.forEach(function (c, i) {
       var ok = selected.every(function (t) { return labels[i].indexOf(t) > -1; }) &&
-        (!prem.checked || labels[i].some(function (l) { return /^Premium /.test(l); })) &&
-        (!cats.length || labels[i].some(function (l) { return cats.indexOf(catOf(l)) > -1; }));
+        (!on.length || labels[i].some(labelOk));
       c.hidden = !ok;
       c.classList.remove('c-r1', 'c-r2a', 'c-r2b');
       if (ok) shown.push(c);
@@ -1661,12 +1681,12 @@
     var rem = shown.length % 3, n = shown.length;
     if (rem === 1) shown[n - 1].classList.add('c-r1');
     if (rem === 2) { shown[n - 2].classList.add('c-r2a'); shown[n - 1].classList.add('c-r2b'); }
-    clear.hidden = !selected.length && !prem.checked && !cats.length;
+    clear.hidden = !selected.length && !on.length;
     empty.hidden = !!n;
     cloud.querySelectorAll('.rc-tag').forEach(function (b) {
-      var t = b.getAttribute('data-tag'), on = selected.indexOf(t) > -1;
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.hidden = !on && ((prem.checked && !/^Premium /.test(t)) || (cats.length > 0 && cats.indexOf(b.getAttribute('data-cat')) < 0));
+      var t = b.getAttribute('data-tag'), sel = selected.indexOf(t) > -1;
+      b.setAttribute('aria-pressed', sel ? 'true' : 'false');
+      b.hidden = !sel && !(labelOk(t) && tierShown(t));
     });
     measure();
     document.dispatchEvent(new Event('tagfilter'));
@@ -1690,8 +1710,9 @@
   more.addEventListener('click', function () { cloud.classList.toggle('open'); measure(); });
   if (window.ResizeObserver) new ResizeObserver(measure).observe(cloud);
   window.addEventListener('resize', measure);
-  clear.addEventListener('click', function () { selected = []; prem.checked = false; catBox.querySelectorAll('input').forEach(function (i) { i.checked = false; }); apply(); });
+  clear.addEventListener('click', function () { selected = []; catBox.querySelectorAll('input').forEach(function (i) { i.checked = false; }); apply(); });
   prem.addEventListener('change', apply);
+  prime.addEventListener('change', apply);
   catBox.addEventListener('change', apply);
   window.__recipeTags = function () { return selected.length; };
 })();

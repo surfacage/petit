@@ -1,0 +1,1238 @@
+<title>Petit Planet Local DB</title>
+<meta name="claude:search" content="A searchable recipe board for a cozy life-sim game's chef profession, with all nine levels of recipes (teas, soups, salads, juices, congee, noodles, pies, skewers and seafood dishes) and the ingredients each needs, such as fruit, flower, fish, grain, crab or lobster. Type in the search box at the top right to highlight matching recipe names and ingredients. Looks like a game wiki cheat sheet with rounded cards and teal dish tiles. A second tab, Flower Breeding, shows which lily colors to cross to get Mauve, Black Velvet and Golden Yellow.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: right-aligned search toolbar, then one rounded board per chef level; each board is a dark title bar over a two-column card grid with an odd last card centered. */
+  :root {
+    --bg: #e9e8d6;
+    --board: #f0efdf;
+    --bar: #504a40;
+    --bar-fg: #f0efdf;
+    --card: #fbf8ec;
+    --card-line: #e1dfcc;
+    --ink: #2f2b25;
+    --ink-soft: #5e584d;
+    --tile: #86b6bb;
+    --tile-frame: #f4f0dc;
+    --tile-premium: #a99cc6;
+    --tile-prime: #f2cf6a;
+    --line: #4a443a;
+    --fl-base: #c9c4b3;
+    --fl-hybrid: #8fbadb;
+    --fl-rare: #b49ad0;
+    --fl-gold: #d9b24a;
+    --badge: #f0c860;
+    --badge-ink: #4a3b12;
+    --mark: #ffd84d;
+    --mark-ink: #2f2b25;
+    --focus: #2f6f78;
+    --font-display: "Nunito", "Trebuchet MS", system-ui, sans-serif;
+    --font-body: "Nunito", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1b1a16; --board: #24231d; --bar: #3a362d; --bar-fg: #f0efdf;
+      --card: #2d2b24; --card-line: #3f3c32; --ink: #f1eedd; --ink-soft: #b9b4a1;
+      --tile: #4f7f85; --tile-frame: #3b392f; --tile-premium: #6f6590; --tile-prime: #a5862a; --line: #b9b4a1; --fl-base: #4b483c; --fl-hybrid: #4f7f9c; --fl-rare: #6b5a90; --fl-gold: #8a6f2a;
+      --badge: #e2b84c; --badge-ink: #2c2308;
+      --mark: #e0b52e; --mark-ink: #1d1a10; --focus: #8cc9d1;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1a16; --board: #24231d; --bar: #3a362d; --bar-fg: #f0efdf;
+    --card: #2d2b24; --card-line: #3f3c32; --ink: #f1eedd; --ink-soft: #b9b4a1;
+    --tile: #4f7f85; --tile-frame: #3b392f; --tile-premium: #6f6590; --tile-prime: #a5862a; --line: #b9b4a1; --fl-base: #4b483c; --fl-hybrid: #4f7f9c; --fl-rare: #6b5a90; --fl-gold: #8a6f2a;
+    --badge: #e2b84c; --badge-ink: #2c2308;
+    --mark: #e0b52e; --mark-ink: #1d1a10; --focus: #8cc9d1;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: var(--font-body); font-size: 16px;
+    padding-block: 20px 32px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+  .find { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 14px; margin-left: auto; min-width: 0; }
+  .tabs { display: flex; gap: 4px; padding: 4px; background: var(--card); border: 1.5px solid var(--card-line); border-radius: 999px; }
+  .tabs button {
+    display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; cursor: pointer;
+    background: transparent; color: var(--ink); font: 800 .95rem var(--font-body); padding: 8px 16px;
+  }
+  .tabs button[aria-selected="true"] { background: var(--bar); color: var(--bar-fg); }
+  .tabs button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+  .tcount { background: var(--mark); color: var(--mark-ink); border-radius: 999px; font-size: .75rem; padding: 1px 7px; }
+  .panel { display: flex; flex-direction: column; gap: 24px; }
+  .panel[hidden] { display: none; }
+
+  /* Flower breeding: each chart is a row of small trees. Leaves share equal slots and parents sit midway between their two inputs. */
+  .fgrid { display: flex; align-items: center; padding: 32px 24px 36px; }
+  .tree { flex: var(--n) 1 0px; min-width: 0; container-type: inline-size; }
+  .tcanvas {
+    position: relative; width: 100%;
+    font-size: clamp(40px, calc(100cqw / var(--n) * var(--N) * 0.0583), 66px);
+    height: calc((var(--rows) - 1) * 2.26em + 1.45em);
+  }
+  .tree.hasdiv .tcanvas::before {
+    content: ""; position: absolute; left: 0; top: 50%; width: 1px; transform: translateY(-50%);
+    height: calc(((var(--dl) - 1) * 2.26 + 1.73) * 1em); background: var(--card-line);
+  }
+  .tnode {
+    position: absolute; display: flex; flex-direction: column; align-items: center; gap: .11em;
+    transform: translateX(-50%); white-space: nowrap; text-align: center; line-height: 1.15;
+    font-family: var(--font-display); font-weight: 800;
+  }
+  .tnode > span { font-size: max(12.5px, .27em); }
+  .tico { width: 1em; height: 1em; border-radius: 50%; display: grid; place-items: center; background: var(--fl-base); }
+  .tico.t-h { background: var(--fl-hybrid); }
+  .tico.t-r { background: var(--fl-rare); }
+  .tico.t-g { background: var(--fl-gold); }
+  .tico svg { display: block; width: 84%; height: 84%; }
+  .tl { position: absolute; background: var(--line); }
+  .tl.v { width: 1.5px; margin-left: -0.75px; }
+  .tl.h { height: 1.5px; margin-top: -0.75px; }
+  @media (max-width: 760px) {
+    .fgrid { flex-direction: column; gap: 28px; padding: 24px 16px 28px; }
+    .tree { flex: none; width: calc(100% * var(--n) / var(--m)); margin-inline: auto; }
+    .tcanvas { font-size: clamp(40px, calc(100cqw / var(--n) * 0.32), 56px); }
+    .tree.hasdiv .tcanvas::before { display: none; }
+  }
+  .status { margin: 0; font-size: .9rem; font-weight: 700; color: var(--ink-soft); }
+  .search { position: relative; flex: 0 1 300px; min-width: 0; width: 100%; max-width: 300px; }
+  .search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--ink-soft); pointer-events: none; }
+  .search input {
+    width: 100%; font: 700 1rem var(--font-body); color: var(--ink);
+    background: var(--card); border: 1.5px solid var(--card-line); border-radius: 999px;
+    padding: 10px 16px 10px 40px;
+  }
+  .search input::placeholder { color: var(--ink-soft); opacity: .8; font-weight: 600; }
+  .search input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+
+  mark { background: var(--mark); color: var(--mark-ink); border-radius: 4px; padding: 0 2px; margin: 0 -2px; }
+
+  .board { background: var(--board); border-radius: 24px; overflow: hidden; box-shadow: 0 2px 0 rgba(0,0,0,.06); }
+  .bar { display: flex; align-items: center; gap: 14px; background: var(--bar); color: var(--bar-fg); padding: 14px 20px; }
+  .bar h2 { margin: 0; font: 800 clamp(1.4rem, 4.5vw, 2.1rem)/1.1 var(--font-display); text-wrap: balance; }
+  .bar-icon { width: 48px; height: 48px; flex: none; border-radius: 50%; background: #f0efdf; border: 2px solid #d9d6bf; display: grid; place-items: center; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 24px 20px 28px; }
+  .card {
+    display: flex; align-items: center; gap: 16px; min-width: 0;
+    background: var(--card); border: 1px solid var(--card-line); border-radius: 10px; padding: 10px 16px 10px 10px;
+  }
+  .grid:not(.grid--3) > .card:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 6px); }
+  .tile { flex: none; width: 88px; height: 88px; padding: 4px; border-radius: 12px; background: var(--tile-frame); border: 1px solid var(--card-line); }
+  .tile svg { display: block; width: 100%; height: 100%; border-radius: 8px; }
+  .info { min-width: 0; }
+  .info h3 { margin: 0 0 10px; font: 800 clamp(1.1rem, 2.6vw, 1.55rem)/1.15 var(--font-display); text-wrap: balance; }
+  .need { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; }
+  .need li { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: .95rem; }
+  .need svg { width: 26px; height: 26px; flex: none; color: var(--ink); }
+  .qty { background: var(--badge); color: var(--badge-ink); font-weight: 800; font-size: .78rem; border-radius: 999px; padding: 1px 7px; }
+  .source { text-align: right; font-size: .8rem; color: var(--ink-soft); margin: 0; }
+
+  .more { display: contents; }
+  /* Three-column boards run on a six-column track so a short last row can sit centered. */
+  .grid.grid--3 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .grid--3 > .card { grid-column: span 2; }
+  .grid--3 > .card.c-r1 { grid-column: 3 / span 2; }
+  .grid--3 > .card.c-r2a { grid-column: 2 / span 2; }
+  .grid--3 > .card.c-r2b { grid-column: 4 / span 2; }
+  .grid--3 .card { gap: 14px; padding-right: 12px; }
+  .grid--3 .tile { width: 72px; height: 72px; }
+  .grid--3 .info h3 { font-size: clamp(1.05rem, 2vw, 1.25rem); margin-bottom: 8px; }
+  .grid--3 .need { gap: 6px 12px; }
+
+  @media (max-width: 860px) {
+    .grid.grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.grid--3 > .card, .grid.grid--3 > .card.c-r1, .grid.grid--3 > .card.c-r2a, .grid.grid--3 > .card.c-r2b { grid-column: auto; }
+  }
+  @media (max-width: 720px) {
+    .grid, .grid.grid--3 { grid-template-columns: minmax(0, 1fr); padding: 16px 12px 20px; }
+    .grid > .card:last-child:nth-child(odd) { width: auto; }
+    .tile { width: 72px; height: 72px; }
+    .find { width: 100%; margin-left: 0; }
+    .search { max-width: none; flex-basis: 100%; }
+    .status { width: 100%; }
+  }
+  @media (max-width: 380px) { .card { gap: 12px; padding-right: 10px; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-fruit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.6c-1.2-1.1-4.6-.9-4.6 2.9 0 2.8 2 5.6 3.6 5.6.8 0 .8-.4 1-.4s.2.4 1 .4c1.6 0 3.6-2.8 3.6-5.6 0-3.8-3.4-4-4.6-2.9z" fill="currentColor"/><path d="M12 8.6c0-1.4.7-2.4 1.9-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-flower" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><g fill="var(--card)"><circle cx="12" cy="7.2" r="3"/><circle cx="16.8" cy="10.7" r="3"/><circle cx="15" cy="16.4" r="3"/><circle cx="9" cy="16.4" r="3"/><circle cx="7.2" cy="10.7" r="3"/></g><circle cx="12" cy="12.2" r="2.2" fill="currentColor"/></symbol>
+    <symbol id="i-fish" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><g fill="var(--card)"><ellipse cx="11" cy="12" rx="6" ry="3.8"/><path d="M15.5 12l4-3.6v7.200z"/></g><circle cx="8" cy="11" r=".9" fill="currentColor"/></symbol>
+    <symbol id="i-saltfish" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><g fill="var(--card)"><ellipse cx="11" cy="12" rx="6.500" ry="4"/><path d="M16 12l4-3.600v7.200z"/></g><path d="M10 8.500v7M13 8.800v6.400" stroke="currentColor" stroke-width="1.200" fill="none"/><circle cx="7.600" cy="11" r=".9" fill="currentColor"/></symbol>
+    <symbol id="i-freshfish" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><g fill="var(--card)"><ellipse cx="10.500" cy="12" rx="5.500" ry="4.400"/><path d="M15 12l4.500-4.200v8.400z"/></g><circle cx="7.800" cy="10.800" r=".9" fill="currentColor"/><circle cx="11" cy="12.500" r=".7" fill="currentColor"/><circle cx="13" cy="11" r=".7" fill="currentColor"/></symbol>
+    <symbol id="i-mushroom" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.200 12.200C5.200 8.400 8.200 5.800 12 5.800s6.800 2.600 6.800 6.400z" fill="currentColor"/><path d="M9.800 12.600h4.400l-.6 5.200c-.1.700-.6 1-1.200 1h-.8c-.6 0-1.100-.3-1.200-1z" fill="currentColor"/></symbol>
+    <symbol id="i-seafood" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M12 6c-3.600 0-6.200 2.700-6.200 6.200h12.400C18.200 8.700 15.600 6 12 6z" fill="var(--card)"/><path d="M7.800 14h8.400l-1 3.500H8.800z" fill="var(--card)"/></symbol>
+    <symbol id="i-grain" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M12 19V7" stroke="var(--card)" stroke-width="1.600" stroke-linecap="round" fill="none"/><g fill="var(--card)"><ellipse cx="9.600" cy="10" rx="1.500" ry="2.400" transform="rotate(-30 9.600 10)"/><ellipse cx="14.400" cy="10" rx="1.500" ry="2.400" transform="rotate(30 14.400 10)"/><ellipse cx="9.600" cy="14.500" rx="1.500" ry="2.400" transform="rotate(-30 9.600 14.500)"/><ellipse cx="14.400" cy="14.500" rx="1.500" ry="2.400" transform="rotate(30 14.400 14.500)"/><ellipse cx="12" cy="6.500" rx="1.400" ry="2.200"/></g></symbol>
+    <symbol id="i-crab" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.200" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="12" cy="13" rx="5" ry="3.500" fill="currentColor"/><circle cx="6.500" cy="8.500" r="2" fill="currentColor"/><circle cx="17.500" cy="8.500" r="2" fill="currentColor"/><path d="M7.500 15l-2 2.500M16.500 15l2 2.500M9 16.500l-1 2.500M15 16.500l1 2.500" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-shellfish" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.200" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.500c-3.700 0-6 2.800-6 5.800 0 2.800 2.200 5.200 6 5.200s6-2.400 6-5.200c0-3-2.300-5.800-6-5.800z" fill="currentColor"/><path d="M12 17.500V9.500M12 17.500l-3.300-6.500M12 17.500l3.300-6.500" stroke="var(--card)" stroke-width="1.200" fill="none"/></symbol>
+    <symbol id="i-shrimp" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 16c-.5-4.200 2.500-7.600 7-7.600 2 0 3.200 1.200 3.200 2.600" fill="none" stroke="var(--card)" stroke-width="3" stroke-linecap="round"/><path d="M6.500 16.500l-1.500 2.500 3-.5z" fill="var(--card)"/><circle cx="15.500" cy="9.800" r=".8" fill="currentColor"/></symbol>
+    <symbol id="i-lobster" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><g fill="var(--card)"><ellipse cx="12" cy="14.500" rx="2.500" ry="5"/><circle cx="7.500" cy="8" r="2.300"/><circle cx="16.500" cy="8" r="2.300"/></g><path d="M10.500 12.500L8 10M13.500 12.500L16 10" stroke="var(--card)" stroke-width="1.500" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-tomato" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><circle cx="12" cy="13" r="6.500" fill="#d9453a"/><path d="M9 7.500l3 2 3-2" stroke="#6bbf4a" stroke-width="1.800" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-urchin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><g stroke="var(--card)" stroke-width="1.600" stroke-linecap="round"><path d="M12 4.500v15M4.500 12h15M6.700 6.700l10.600 10.600M17.300 6.700L6.700 17.300"/></g><circle cx="12" cy="12" r="3.500" fill="var(--card)"/><circle cx="12" cy="12" r="1.500" fill="currentColor"/></symbol>
+    <symbol id="i-vegetable" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M6.500 16c-.5-5 2.500-8.500 9-8.500.5 5.500-2.500 9-9 8.500z" fill="var(--card)"/><path d="M7 17c2-2.500 4-4.500 7-6.500" stroke="currentColor" stroke-width="1.200" fill="none" stroke-linecap="round"/><path d="M13 17c0-3 1.500-5.500 5-6.500" stroke="var(--card)" stroke-width="1.600" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-premiumfish" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><g fill="var(--card)"><ellipse cx="10.500" cy="13.500" rx="5.500" ry="3.500"/><path d="M15 13.500l4-3.200v6.400z"/><path d="M12 5.500l.8 1.700 1.800.2-1.300 1.200.4 1.800-1.700-1-1.700 1 .4-1.800-1.300-1.200 1.800-.2z"/></g><circle cx="8" cy="12.600" r=".8" fill="currentColor"/></symbol>
+    <symbol id="i-premiumseafood" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><g fill="var(--card)"><path d="M11 10.500c-3 0-5 2.200-5 5h10c0-2.800-2-5-5-5z"/><path d="M7.500 17h7l-.8 2.500H8.300z"/><path d="M16.500 4.500l.8 1.700 1.800.2-1.300 1.200.4 1.800-1.700-1-1.700 1 .4-1.800-1.300-1.200 1.800-.2z"/></g></symbol>
+    <symbol id="i-rice" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><g fill="#d89a1c"><ellipse cx="9" cy="12.500" rx="1.800" ry="3" transform="rotate(-25 9 12.500)"/><ellipse cx="14.500" cy="9.500" rx="1.800" ry="3" transform="rotate(25 14.500 9.500)"/><ellipse cx="14.500" cy="15.500" rx="1.800" ry="3" transform="rotate(-10 14.500 15.500)"/></g></symbol>
+    <symbol id="i-wheat" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M12 19V7" stroke="#d89a1c" stroke-width="1.500" stroke-linecap="round" fill="none"/><g fill="#d89a1c"><ellipse cx="9.600" cy="10" rx="1.500" ry="2.400" transform="rotate(-30 9.600 10)"/><ellipse cx="14.400" cy="10" rx="1.500" ry="2.400" transform="rotate(30 14.400 10)"/><ellipse cx="9.600" cy="14.500" rx="1.500" ry="2.400" transform="rotate(-30 9.600 14.500)"/><ellipse cx="14.400" cy="14.500" rx="1.500" ry="2.400" transform="rotate(30 14.400 14.500)"/><ellipse cx="12" cy="6.500" rx="1.400" ry="2.200"/></g></symbol>
+  </defs>
+</svg>
+
+<main class="wrap">
+  <div class="toolbar">
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" id="tab-recipes" data-tab="recipes" aria-selected="true" aria-controls="panel-recipes">Recipes <span class="tcount" hidden></span></button>
+      <button type="button" role="tab" id="tab-flowers" data-tab="flowers" aria-selected="false" aria-controls="panel-flowers" tabindex="-1">Flower Breeding <span class="tcount" hidden></span></button>
+    </div>
+    <div class="find">
+    <p class="status" id="status" aria-live="polite">119 recipes</p>
+    <label class="search" for="q">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L20 20"/></svg>
+      <input id="q" type="search" placeholder="Search recipes or ingredients" autocomplete="off" spellcheck="false" aria-label="Search recipes or ingredients">
+    </label>
+    </div>
+  </div>
+
+
+  <div class="panel" id="panel-recipes" role="tabpanel" aria-labelledby="tab-recipes">
+  <section class="board" aria-labelledby="l1">
+    <header class="bar">
+      <div class="bar-icon" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 30 30"><path d="M5 12h17v6a7 7 0 0 1-7 7h-3a7 7 0 0 1-7-7z" fill="#d6c27a"/><path d="M22 14h2.500a2.500 2.500 0 0 1 0 5H21" fill="none" stroke="#a9944f" stroke-width="2"/><circle cx="13" cy="11" r="4.500" fill="#d9573a"/></svg>
+      </div>
+      <h2 id="l1">Chef level 1 recipes</h2>
+    </header>
+    <div class="grid">
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Cup of tea with fruit and flower slices">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <path d="M16 36h42v10a16 16 0 0 1-16 16h-10a16 16 0 0 1-16-16z" fill="#f6f1dc" stroke="#6c6551" stroke-width="2.500"/>
+          <path d="M58 40h6a6 6 0 0 1 0 12h-8" fill="none" stroke="#f6f1dc" stroke-width="4"/>
+          <ellipse cx="37" cy="36" rx="21" ry="8" fill="#e5732f" stroke="#6c6551" stroke-width="2.500"/>
+          <circle cx="30" cy="35" r="5" fill="#d9453a"/><circle cx="43" cy="36" r="4.500" fill="#f2b84b"/>
+          <path d="M16 50h42" stroke="#b8cf7a" stroke-width="3" stroke-dasharray="3 4"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Blissful Floral &amp; Fruit Tea</h3>
+          <ul class="need">
+            <li><svg><use href="#i-fruit"/></svg><span data-hl>Fruit or Flower</span></li>
+            <li><svg><use href="#i-flower"/></svg><span data-hl>Flower</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Cup of fruit tea">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <path d="M16 36h42v10a16 16 0 0 1-16 16h-10a16 16 0 0 1-16-16z" fill="#f6f1dc" stroke="#6c6551" stroke-width="2.500"/>
+          <path d="M58 40h6a6 6 0 0 1 0 12h-8" fill="none" stroke="#f6f1dc" stroke-width="4"/>
+          <ellipse cx="37" cy="36" rx="21" ry="8" fill="#f1ddb0" stroke="#6c6551" stroke-width="2.500"/>
+          <circle cx="30" cy="35" r="4.500" fill="#e6894a"/><circle cx="41" cy="36" r="4" fill="#9fcf6b"/><circle cx="47" cy="34" r="3" fill="#d9453a"/>
+          <path d="M16 50h42" stroke="#b8cf7a" stroke-width="3" stroke-dasharray="3 4"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Aromatic Fruit Tea</h3>
+          <ul class="need">
+            <li><svg><use href="#i-fruit"/></svg><span data-hl>Fruit</span> <span class="qty">x2</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Bowl of fish soup">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="42" rx="30" ry="26" fill="#9bbf7a" stroke="#6c6551" stroke-width="2.500"/>
+          <ellipse cx="40" cy="42" rx="25" ry="21" fill="#f2efd2"/>
+          <ellipse cx="34" cy="42" rx="11" ry="6" fill="#6f6a52"/><path d="M44 42l8-6v12z" fill="#6f6a52"/>
+          <rect x="46" y="28" width="12" height="10" rx="2" fill="#fbf8e6"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Catch of the Day Soup</h3>
+          <ul class="need">
+            <li><svg><use href="#i-fish"/></svg><span data-hl>Fish</span> <span class="qty">x2</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Bowl of mushroom soup">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="44" rx="31" ry="26" fill="#6b4a3a" stroke="#4b3328" stroke-width="2.500"/>
+          <ellipse cx="40" cy="40" rx="26" ry="21" fill="#e6a85c"/>
+          <ellipse cx="34" cy="31" rx="9" ry="6" fill="#7a4a35"/><ellipse cx="45" cy="36" rx="7" ry="4.500" fill="#8a5a3e"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Mushroom Soup</h3>
+          <ul class="need">
+            <li><svg><use href="#i-mushroom"/></svg><span data-hl>Mushroom</span> <span class="qty">x2</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Salad bowl with greens, berries and mushroom">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <path d="M10 44h60l-6 20a8 8 0 0 1-8 6H24a8 8 0 0 1-8-6z" fill="#b5703d" stroke="#6c4528" stroke-width="2.500"/>
+          <ellipse cx="40" cy="42" rx="30" ry="16" fill="#8fbf5a"/>
+          <circle cx="30" cy="40" r="6" fill="#4b4fb0"/><circle cx="52" cy="38" r="5" fill="#5a3fa3"/>
+          <ellipse cx="42" cy="42" rx="8" ry="6" fill="#f3e9d2" stroke="#b9a47e" stroke-width="1.500"/>
+          <circle cx="24" cy="32" r="3.500" fill="#e8c14a"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Forager's Salad</h3>
+          <ul class="need">
+            <li><svg><use href="#i-fruit"/></svg><span data-hl>Fruit or Flower</span></li>
+            <li><svg><use href="#i-mushroom"/></svg><span data-hl>Mushroom</span></li>
+          </ul>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <section class="board" aria-labelledby="l2">
+    <header class="bar">
+      <div class="bar-icon" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 30 30"><ellipse cx="15" cy="16" rx="12" ry="10" fill="#d6c27a" stroke="#a9944f" stroke-width="2"/><circle cx="11" cy="14" r="3.500" fill="#e5732f"/><circle cx="18" cy="17" r="3" fill="#d9453a"/><circle cx="17" cy="11.500" r="2.200" fill="#8fbf5a"/></svg>
+      </div>
+      <h2 id="l2">Chef level 2 recipes</h2>
+    </header>
+    <div class="grid">
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Plate of steamed seafood">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="42" rx="31" ry="28" fill="#3f5f4a" stroke="#2c4234" stroke-width="2.500"/>
+          <ellipse cx="40" cy="42" rx="24" ry="21" fill="#d8e0b0"/>
+          <circle cx="32" cy="34" r="6" fill="#e8a23a"/><circle cx="46" cy="38" r="5.500" fill="#d9573a"/><circle cx="36" cy="48" r="5" fill="#f2d9a8"/><circle cx="48" cy="50" r="3.500" fill="#7aa86b"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Steamed Seafood</h3>
+          <ul class="need">
+            <li><svg><use href="#i-seafood"/></svg><span data-hl>Seafood</span> <span class="qty">x2</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Wooden bowl of grain porridge">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="42" rx="30" ry="28" fill="#b0753f" stroke="#6c4528" stroke-width="2.500"/>
+          <ellipse cx="40" cy="42" rx="24" ry="22" fill="#f3dcb0"/>
+          <circle cx="32" cy="36" r="4" fill="#e6894a"/><circle cx="46" cy="40" r="4.500" fill="#e6894a"/><circle cx="38" cy="50" r="3.500" fill="#e6894a"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Grain Porridge</h3>
+          <ul class="need">
+            <li><svg><use href="#i-grain"/></svg><span data-hl>Grain</span> <span class="qty">x2</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Pan of crab and clam stir-fry">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="42" rx="31" ry="28" fill="#2d2d33" stroke="#1c1c20" stroke-width="2.500"/>
+          <path d="M26 52l-6 6M54 52l6 6M30 56l-3 8M50 56l3 8" stroke="#d9573a" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="40" cy="44" rx="14" ry="10" fill="#e5603a"/>
+          <circle cx="22" cy="32" r="6" fill="#e5603a"/><circle cx="58" cy="32" r="6" fill="#e5603a"/>
+          <circle cx="56" cy="56" r="4" fill="#d7cfae"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Crab &amp; Clam Stir-Fry</h3>
+          <ul class="need">
+            <li><svg><use href="#i-crab"/></svg><span data-hl>Crab</span></li>
+            <li><svg><use href="#i-shellfish"/></svg><span data-hl>Shellfish</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Bowl of shrimp and fish soup">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="42" rx="31" ry="28" fill="#c9a24a" stroke="#8a6d2c" stroke-width="2.500"/>
+          <ellipse cx="40" cy="42" rx="25" ry="22" fill="#f0d88a"/>
+          <ellipse cx="34" cy="38" rx="8" ry="4.500" fill="#e6733a"/><ellipse cx="46" cy="46" rx="7" ry="4" fill="#e6733a"/><circle cx="48" cy="34" r="3.500" fill="#7fae5a"/><circle cx="30" cy="48" r="3" fill="#7fae5a"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Full Sail Shrimp &amp; Fish Soup</h3>
+          <ul class="need">
+            <li><svg><use href="#i-saltfish"/></svg><span data-hl>Saltwater Fish</span></li>
+            <li><svg><use href="#i-shrimp"/></svg><span data-hl>Shrimp &amp; Lobster</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Bowl of mushroom and fish broth">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="44" rx="31" ry="27" fill="#4a3326" stroke="#2e1f16" stroke-width="2.500"/>
+          <ellipse cx="40" cy="41" rx="25" ry="21" fill="#9a6a3a"/>
+          <ellipse cx="32" cy="38" rx="7" ry="4.500" fill="#c9a27a"/><ellipse cx="46" cy="44" rx="8" ry="4.500" fill="#e8d4b0"/><circle cx="44" cy="33" r="3.500" fill="#c9a27a"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Mushroom &amp; Fish Broth</h3>
+          <ul class="need">
+            <li><svg><use href="#i-mushroom"/></svg><span data-hl>Mushroom</span></li>
+            <li><svg><use href="#i-fish"/></svg><span data-hl>Fish</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Bowl of seafood congee">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="43" rx="31" ry="27" fill="#e9dcc0" stroke="#b9a47e" stroke-width="2.500"/>
+          <ellipse cx="40" cy="41" rx="25" ry="21" fill="#f6eed6"/>
+          <ellipse cx="33" cy="40" rx="8" ry="5" fill="#e8805a"/><ellipse cx="46" cy="46" rx="7" ry="4" fill="#e8805a"/><circle cx="46" cy="33" r="3.500" fill="#7fae5a"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Seafood Congee</h3>
+          <ul class="need">
+            <li><svg><use href="#i-seafood"/></svg><span data-hl>Seafood</span></li>
+            <li><svg><use href="#i-grain"/></svg><span data-hl>Grain</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Plate of tomato braised fish">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="42" rx="31" ry="28" fill="#6b9a4a" stroke="#46692f" stroke-width="2.500"/>
+          <ellipse cx="40" cy="42" rx="24" ry="21" fill="#f1e6c8"/>
+          <circle cx="40" cy="42" r="21" fill="none" stroke="#d9453a" stroke-width="4" stroke-dasharray="6 4"/>
+          <ellipse cx="38" cy="42" rx="15" ry="8" fill="#9a6a3a"/><path d="M50 42l8-6v12z" fill="#9a6a3a"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Tomato Braised Fish</h3>
+          <ul class="need">
+            <li><svg><use href="#i-tomato"/></svg><span data-hl>Tomato</span></li>
+            <li><svg><use href="#i-freshfish"/></svg><span data-hl>Freshwater Fish</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Pot of sea urchin lobster bisque">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="44" rx="31" ry="28" fill="#2a2a2e" stroke="#16161a" stroke-width="2.500"/>
+          <ellipse cx="40" cy="40" rx="25" ry="21" fill="#e8923a"/>
+          <ellipse cx="42" cy="38" rx="7" ry="10" fill="#d9573a"/><circle cx="32" cy="32" r="5" fill="#d9573a"/><circle cx="52" cy="32" r="4" fill="#f2b84b"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Sea Urchin Lobster Bisque</h3>
+          <ul class="need">
+            <li><svg><use href="#i-urchin"/></svg><span data-hl>Sea Urchin</span></li>
+            <li><svg><use href="#i-lobster"/></svg><span data-hl>Lobster</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Bowl of fruity seafood laksa">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="44" rx="31" ry="27" fill="#8fb85a" stroke="#5c7f33" stroke-width="2.500"/>
+          <ellipse cx="40" cy="40" rx="25" ry="21" fill="#d9573a"/>
+          <ellipse cx="44" cy="38" rx="9" ry="5" fill="#f2a45a"/><circle cx="30" cy="36" r="4" fill="#7fae5a"/><circle cx="34" cy="46" r="3" fill="#f2d9a8"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Fruity Seafood Laksa</h3>
+          <ul class="need">
+            <li><svg><use href="#i-fruit"/></svg><span data-hl>Fruit</span></li>
+            <li><svg><use href="#i-seafood"/></svg><span data-hl>Seafood</span></li>
+          </ul>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <section class="board" aria-labelledby="l3">
+    <header class="bar">
+      <div class="bar-icon" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 30 30"><ellipse cx="15" cy="15" rx="12.500" ry="11" fill="#6f9a4a" stroke="#46692f" stroke-width="2"/><circle cx="12" cy="13" r="4" fill="#8fbf5a"/><circle cx="18" cy="16" r="3.500" fill="#f2a23a"/></svg>
+      </div>
+      <h2 id="l3">Chef level 3 recipes</h2>
+    </header>
+    <div class="grid grid--3">
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Plate of veggie stir-fry">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="42" rx="31" ry="28" fill="#3f6b3a" stroke="#2a4727" stroke-width="2.500"/>
+          <ellipse cx="40" cy="42" rx="25" ry="22" fill="#5aa04a"/>
+          <circle cx="30" cy="36" r="7" fill="#3f8a3c"/><circle cx="50" cy="48" r="7" fill="#3f8a3c"/><circle cx="46" cy="34" r="4" fill="#d9e6a0"/>
+          <circle cx="40" cy="42" r="6" fill="#f2a23a"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Veggie Stir-Fry</h3>
+          <ul class="need">
+            <li><svg><use href="#i-vegetable"/></svg><span data-hl>Vegetable</span> <span class="qty">x2</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Bowl of tomato lobster bisque">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="44" rx="31" ry="27" fill="#bcd7a0" stroke="#7a9a5c" stroke-width="2.500"/>
+          <ellipse cx="40" cy="40" rx="25" ry="21" fill="#d9453a"/>
+          <ellipse cx="34" cy="38" rx="8" ry="5" fill="#f08a4a"/><ellipse cx="47" cy="44" rx="7" ry="4" fill="#f08a4a"/><circle cx="46" cy="32" r="3" fill="#7fae5a"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Tomato Lobster Bisque</h3>
+          <ul class="need">
+            <li><svg><use href="#i-tomato"/></svg><span data-hl>Tomato</span></li>
+            <li><svg><use href="#i-lobster"/></svg><span data-hl>Lobster</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Wooden bowl of country-style congee">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="42" rx="30" ry="28" fill="#b0753f" stroke="#6c4528" stroke-width="2.500"/>
+          <ellipse cx="40" cy="42" rx="24" ry="22" fill="#f6e8bf"/>
+          <path d="M28 40c4-8 14-8 16 0s-8 8-10 2" fill="none" stroke="#e08a4a" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="46" r="4" fill="#f2b84b"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Country-Style Congee</h3>
+          <ul class="need">
+            <li><svg><use href="#i-vegetable"/></svg><span data-hl>Vegetable</span></li>
+            <li><svg><use href="#i-grain"/></svg><span data-hl>Grain</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Bowl of shellfish congee">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="44" rx="31" ry="27" fill="#b0753f" stroke="#6c4528" stroke-width="2.500"/>
+          <ellipse cx="40" cy="41" rx="25" ry="21" fill="#f1dc9a"/>
+          <ellipse cx="32" cy="38" rx="8" ry="5" fill="#8a7a52"/><ellipse cx="47" cy="44" rx="8" ry="5" fill="#8a7a52"/><circle cx="46" cy="32" r="3.500" fill="#e8a23a"/><circle cx="30" cy="48" r="3" fill="#e8a23a"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Shellfish Congee</h3>
+          <ul class="need">
+            <li><svg><use href="#i-shellfish"/></svg><span data-hl>Shellfish</span></li>
+            <li><svg><use href="#i-grain"/></svg><span data-hl>Grain</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Pot of fruit-infused fish stew">
+          <rect width="80" height="80" fill="var(--tile-premium)"/>
+          <rect x="8" y="30" width="12" height="9" rx="4" fill="#c9553a"/><rect x="60" y="30" width="12" height="9" rx="4" fill="#c9553a"/>
+          <ellipse cx="40" cy="44" rx="27" ry="24" fill="#c9553a" stroke="#8f3a26" stroke-width="2.500"/>
+          <ellipse cx="40" cy="40" rx="21" ry="18" fill="#e5603a"/>
+          <ellipse cx="34" cy="38" rx="8" ry="4.500" fill="#f2b84b"/><ellipse cx="46" cy="44" rx="7" ry="4" fill="#f6e3b8"/><circle cx="46" cy="33" r="3" fill="#7fae5a"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Fruit-Infused Fish Stew</h3>
+          <ul class="need">
+            <li><svg><use href="#i-fruit"/></svg><span data-hl>Fruit</span></li>
+            <li><svg><use href="#i-premiumfish"/></svg><span data-hl>Premium Fish</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Glass of dazzling juice with an orange slice">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <path d="M26 24h28l-4 44a4 4 0 0 1-4 3H34a4 4 0 0 1-4-3z" fill="#f4f1e6" fill-opacity=".6" stroke="#eef3ee" stroke-width="2"/>
+          <path d="M28 38h24l-2.500 30a3 3 0 0 1-3 2.500H33.500a3 3 0 0 1-3-2.500z" fill="#b5503a"/>
+          <path d="M29 30h22l-.8 8H29.800z" fill="#e6a23a"/>
+          <path d="M30 16l6 10" stroke="#8fbf5a" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="54" cy="26" r="10" fill="#f08a2a" stroke="#fff2d6" stroke-width="2"/><path d="M54 18v16M46 26h16M48.500 20.500l11 11M59.500 20.500l-11 11" stroke="#fff2d6" stroke-width="1.200"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Dazzling Juice</h3>
+          <ul class="need">
+            <li><svg><use href="#i-fruit"/></svg><span data-hl>Fruit</span> <span class="qty">x2</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Glass of tranquil fruity rice brew">
+          <rect width="80" height="80" fill="var(--tile-premium)"/>
+          <circle cx="40" cy="42" r="30" fill="#e4e0ee" fill-opacity=".7"/>
+          <path d="M28 20h24l-3 46a4 4 0 0 1-4 3H35a4 4 0 0 1-4-3z" fill="#f7f4ee" fill-opacity=".8" stroke="#ffffff" stroke-width="2"/>
+          <path d="M30 34h20l-2 32a3 3 0 0 1-3 2.500H35a3 3 0 0 1-3-2.500z" fill="#f2c9cf"/>
+          <ellipse cx="40" cy="34" rx="10" ry="2.500" fill="#fbe3e6"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Tranquil Fruity Rice Brew</h3>
+          <ul class="need">
+            <li><svg><use href="#i-fruit"/></svg><span data-hl>Fruit</span></li>
+            <li><svg><use href="#i-grain"/></svg><span data-hl>Grain</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Glass of fruit and veggie juice with a cucumber slice">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <path d="M26 28h28l-4 40a4 4 0 0 1-4 3H34a4 4 0 0 1-4-3z" fill="#f4f1e6" fill-opacity=".6" stroke="#eef3ee" stroke-width="2"/>
+          <path d="M28 40h24l-2.500 28a3 3 0 0 1-3 2.500H33.500a3 3 0 0 1-3-2.500z" fill="#8fd05a"/>
+          <path d="M28 16l8 16" stroke="#f2e6a0" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="54" cy="26" r="10" fill="#a8d56a" stroke="#e6f2c8" stroke-width="2.500"/><circle cx="54" cy="26" r="5" fill="#cfe8a0"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Fruit &amp; Veggie Juice</h3>
+          <ul class="need">
+            <li><svg><use href="#i-fruit"/></svg><span data-hl>Fruit</span></li>
+            <li><svg><use href="#i-vegetable"/></svg><span data-hl>Vegetable</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Glass of veggie rice yogurt">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <path d="M24 16h32l-4 50a4 4 0 0 1-4 4H32a4 4 0 0 1-4-4z" fill="#f4f1e6" fill-opacity=".6" stroke="#eef3ee" stroke-width="2"/>
+          <path d="M27 24h26l-1 10H28z" fill="#f6f0d8"/><path d="M28 34h24l-1 12H29z" fill="#f2cf6a"/><path d="M29 46h22l-1.500 20a3 3 0 0 1-3 3H33.500a3 3 0 0 1-3-3z" fill="#9fcf6b"/>
+          <circle cx="34" cy="56" r="2.500" fill="#e6a23a"/><circle cx="42" cy="60" r="2.500" fill="#e6a23a"/><circle cx="46" cy="52" r="2.500" fill="#e6a23a"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Veggie Rice Yogurt</h3>
+          <ul class="need">
+            <li><svg><use href="#i-rice"/></svg><span data-hl>Rice</span></li>
+            <li><svg><use href="#i-vegetable"/></svg><span data-hl>Vegetable</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Blue pot of seafood combo noodle soup">
+          <rect width="80" height="80" fill="var(--tile-premium)"/>
+          <rect x="6" y="30" width="12" height="9" rx="4" fill="#2f5fa8"/><rect x="62" y="30" width="12" height="9" rx="4" fill="#2f5fa8"/>
+          <ellipse cx="40" cy="44" rx="29" ry="25" fill="#f3efe2" stroke="#2f5fa8" stroke-width="3"/>
+          <ellipse cx="40" cy="41" rx="22" ry="18" fill="#e5603a"/>
+          <ellipse cx="32" cy="38" rx="9" ry="5" fill="#d93a3a"/><ellipse cx="48" cy="46" rx="8" ry="4.500" fill="#f2a45a"/><path d="M30 48c6 4 14 4 20-2" fill="none" stroke="#f6e3b8" stroke-width="3" stroke-linecap="round"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Seafood Combo Noodle Soup</h3>
+          <ul class="need">
+            <li><svg><use href="#i-premiumseafood"/></svg><span data-hl>Premium Seafood</span></li>
+            <li><svg><use href="#i-wheat"/></svg><span data-hl>Wheat</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Bowl of spring noodle soup">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="44" rx="31" ry="27" fill="#cfe0b0" stroke="#8aa66a" stroke-width="2.500"/>
+          <ellipse cx="40" cy="41" rx="25" ry="21" fill="#e8933a"/>
+          <path d="M26 40c6-5 12 3 18-2s8 2 10 4M28 48c6-4 12 3 18-1" fill="none" stroke="#f6e3b8" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="40" cy="38" r="3" fill="#7fae5a"/><circle cx="46" cy="34" r="2.500" fill="#7fae5a"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Spring Noodle Soup</h3>
+          <ul class="need">
+            <li><svg><use href="#i-wheat"/></svg><span data-hl>Wheat</span> <span class="qty">x2</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="Black bowl of veggie soba">
+          <rect width="80" height="80" fill="var(--tile)"/>
+          <ellipse cx="40" cy="44" rx="31" ry="27" fill="#26262a" stroke="#141417" stroke-width="2.500"/>
+          <ellipse cx="40" cy="40" rx="25" ry="21" fill="#9fd05a"/>
+          <path d="M24 42c6-6 12 2 18-3s10 3 14 0" fill="none" stroke="#c4e58a" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="42" cy="36" rx="11" ry="9" fill="#f6f4ea"/><circle cx="42" cy="32" r="3" fill="#a8d56a"/>
+        </svg></div>
+        <div class="info">
+          <h3 data-hl>Veggie Soba</h3>
+          <ul class="need">
+            <li><svg><use href="#i-wheat"/></svg><span data-hl>Wheat</span></li>
+            <li><svg><use href="#i-vegetable"/></svg><span data-hl>Vegetable</span></li>
+          </ul>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <div class="more" id="more"></div>
+
+  <p class="source">Recipe data from the original Chef level 1 to 9 charts.</p>
+  </div>
+
+  <div class="panel" id="panel-flowers" role="tabpanel" aria-labelledby="tab-flowers" hidden>
+    <div class="more" id="flowers-host"></div>
+  </div>
+</main>
+
+<script>
+/* Levels 4 to 9: cards are built from this list, with simple generated dish pictures. */
+(function () {
+  function slug(s) { return s.replace(/[^a-z]+/g, '-'); }
+  function esc(s) {
+    return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  function hash(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  /* Ingredient icons: existing symbols first, then new glyphs drawn on a dark disc. */
+  var ICON = {
+    'fruit': 'i-fruit', 'fruit or flower': 'i-fruit', 'flower': 'i-flower', 'vegetable': 'i-vegetable',
+    'fish': 'i-fish', 'saltwater fish': 'i-saltfish', 'freshwater fish': 'i-freshfish', 'seafood': 'i-seafood',
+    'shellfish': 'i-shellfish', 'crab': 'i-crab', 'lobster': 'i-lobster', 'shrimp & lobster': 'i-shrimp',
+    'sea urchin': 'i-urchin', 'grain': 'i-grain', 'rice': 'i-rice', 'wheat': 'i-wheat',
+    'mushroom': 'i-mushroom', 'tomato': 'i-tomato'
+  };
+  function fruitDot(c) {
+    return '<circle cx="12" cy="13" r="5.5" fill="' + c + '"/><path d="M12 8c0-1.5 1-2.5 2.5-3" stroke="#6bbf4a" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+  }
+  function leaf(c) {
+    return '<path d="M6.5 16c-.5-5 2.5-8.5 9-8.5.5 5.5-2.5 9-9 8.5z" fill="' + c + '"/><path d="M7 17c2-2.5 4-4.5 7-6.5" stroke="#4a443a" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
+  }
+  var G = {
+    'pineapple': '<ellipse cx="12" cy="14" rx="4.5" ry="5.8" fill="#f0c030"/><path d="M12 8.5L9.5 5M12 8.5V4M12 8.5L14.5 5" stroke="#6bbf4a" stroke-width="1.8" stroke-linecap="round"/>',
+    'carrot': '<path d="M16.5 8c-4-1.5-9 5-9 9.5 4 .5 10-4 9-9.5z" fill="#e8782a"/><path d="M16 8l2.5-2M16 8l1-3" stroke="#6bbf4a" stroke-width="1.6" stroke-linecap="round"/>',
+    'potato': '<ellipse cx="12" cy="12.5" rx="6" ry="4.5" fill="#b9823f" transform="rotate(-20 12 12.5)"/><circle cx="10" cy="11.5" r=".7" fill="#7a5226"/><circle cx="14" cy="13.5" r=".7" fill="#7a5226"/>',
+    'meat': '<ellipse cx="12" cy="12.5" rx="6" ry="4.8" fill="#e8a0a0"/><circle cx="14" cy="11" r="2" fill="#f7d4d0"/>',
+    'milk': '<rect x="9" y="9" width="6" height="9" rx="1.5" fill="#e8f1f7"/><rect x="10" y="6" width="4" height="3.5" fill="#e8f1f7"/><rect x="9" y="12" width="6" height="3" fill="#7fb2dc"/>',
+    'egg': '<ellipse cx="12" cy="13" rx="4.5" ry="5.6" fill="#e8c9a0"/><ellipse cx="10.5" cy="11" rx="1.2" ry="1.8" fill="#f6e6cc"/>',
+    'corn': '<ellipse cx="12" cy="12.5" rx="3.5" ry="6.2" fill="#f0b830"/><path d="M8 18c1-4 1-7 4-8M16 18c-1-4-1-7-4-8" stroke="#6bbf4a" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
+    'pepper': '<path d="M8 10c0-3 8-3 8 0 0 4-2 7-4 8-2-1-4-4-4-8z" fill="#d9362e"/><path d="M12 7V5" stroke="#6bbf4a" stroke-width="1.8" stroke-linecap="round"/>',
+    'red fruit': fruitDot('#d9453a'),
+    'yellow fruit': fruitDot('#f0c030'),
+    'green fruit': fruitDot('#8fc050'),
+    'green vegetable': leaf('#6bbf4a'),
+    'red vegetable': leaf('#d9453a'),
+    'yellow vegetable': leaf('#f0c030'),
+    'bamboo shoot': '<rect x="10.5" y="5" width="3" height="14" rx="1.2" fill="#8fbf4a"/><path d="M10.5 9.5h3M10.5 14h3" stroke="#4a6a24" stroke-width="1"/><path d="M13.5 8l3-2" stroke="#8fbf4a" stroke-width="1.5" stroke-linecap="round"/>',
+    'melon': '<circle cx="12" cy="12.5" r="6" fill="#e8d030"/><path d="M12 6.5v12M8 8.5c2 2 2 6 0 8M16 8.5c-2 2-2 6 0 8" stroke="#b09a1c" stroke-width=".9" fill="none"/>',
+    'eggplant': '<path d="M8 8c5-2 9 2 8 7-1 3-4 4-6 2-3-2-4-6-2-9z" fill="#6a3a8a"/><path d="M8 8l-1.5-2" stroke="#6bbf4a" stroke-width="1.8" stroke-linecap="round"/>',
+    'cucumber': '<rect x="9" y="5" width="6" height="14" rx="3" fill="#4f9a3a" transform="rotate(25 12 12)"/>',
+    'cabbage': '<circle cx="12" cy="12.5" r="6.2" fill="#6bb04a"/><path d="M12 7v11M8.5 9c2 2 2 5 0 7M15.5 9c-2 2-2 5 0 7" stroke="#d9efc0" stroke-width=".9" fill="none"/>',
+    'garlic': '<path d="M12 6c3 3 5 5 5 8 0 2.5-2 4-5 4s-5-1.5-5-4c0-3 2-5 5-8z" fill="#f0ecd8"/><path d="M12 6V4.5" stroke="#8fbf4a" stroke-width="1.6" stroke-linecap="round"/>',
+    'apple': '<path d="M12 9c-1.5-1.2-5-.8-5 3 0 3 2 6 3.5 6 .8 0 1-.4 1.5-.4s.7.4 1.5.4c1.5 0 3.5-3 3.5-6 0-3.8-3.5-4.2-5-3z" fill="#d9453a"/><path d="M12 9c0-1.5.8-2.5 2-3" stroke="#6bbf4a" stroke-width="1.5" fill="none" stroke-linecap="round"/>',
+    'plum': '<circle cx="12" cy="13" r="5.5" fill="#7a3a5a"/><path d="M12 7.5c0-1.5 1-2.5 2.5-3" stroke="#6bbf4a" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
+    'strawberry': '<path d="M7.5 9.5h9c0 5-3 9-4.5 9s-4.5-4-4.5-9z" fill="#e0384a"/><path d="M8.5 9.5c1-2 2-2 3.5-1.5 1.5-.5 2.5-.5 3.5 1.5z" fill="#6bbf4a"/>',
+    'cactus fruit': '<ellipse cx="12" cy="12.5" rx="4.2" ry="5.8" fill="#e8742a"/><path d="M9.5 6.5l2.5 2 2.5-2" stroke="#d9453a" stroke-width="1.5" fill="none" stroke-linecap="round"/>',
+    'avocado': '<path d="M12 5.5c3 0 5.5 3 5.5 7 0 3.5-2.5 6-5.5 6s-5.5-2.5-5.5-6c0-4 2.5-7 5.5-7z" fill="#4f7a2e"/><circle cx="12" cy="14" r="2.6" fill="#8a5a2e"/>',
+    'mango': '<path d="M7.5 12c0-4 3.5-6.5 7-5 2.5 1 2.5 5 .5 8-2 3-7.5 3-7.5-3z" fill="#f2a03a"/>',
+    'dragon fruit': '<circle cx="12" cy="12.5" r="5.5" fill="#d93a8a"/><path d="M12 7l-2-2.5M12 7l2-2.5M7.5 11l-2.5-1M16.5 11l2.5-1" stroke="#6bbf4a" stroke-width="1.5" stroke-linecap="round"/>',
+    'blueberry': '<circle cx="12" cy="12.5" r="5.5" fill="#4a5ab8"/><path d="M10 10.5l2-1 2 1" stroke="#c8d0f0" stroke-width="1.2" fill="none"/>',
+    'passion fruit': '<circle cx="12" cy="12.5" r="5.5" fill="#8a2a5a"/><circle cx="12" cy="12.5" r="2" fill="#e8c24a"/>'
+  };
+  document.body.insertAdjacentHTML('afterbegin',
+    '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
+    Object.keys(G).map(function (k) {
+      return '<symbol id="g-' + slug(k) + '" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#4a443a" stroke="#8a8472" stroke-width=".8"/>' + G[k] + '</symbol>';
+    }).join('') + '</defs></svg>');
+
+  function split(label) {
+    var m = /^(Premium|Prime) (.*)$/.exec(label);
+    return { tier: m ? m[1] : '', base: (m ? m[2] : label).toLowerCase() };
+  }
+  function icon(label) {
+    var p = split(label);
+    var id = ICON[p.base] || (G[p.base] ? 'g-' + slug(p.base) : 'i-fruit');
+    var dot = p.tier ? '<circle cx="19.5" cy="4.5" r="4" fill="' + (p.tier === 'Prime' ? '#e0a82e' : '#8f7fc0') + '" stroke="var(--card)" stroke-width="1.5"/>' : '';
+    return '<svg viewBox="0 0 24 24" style="overflow:visible" aria-hidden="true"><use href="#' + id + '"/>' + dot + '</svg>';
+  }
+
+  /* Dish pictures: a vessel picked from the recipe name, filled with colors of its ingredients. */
+  var COL = {
+    'pineapple': '#f0c030', 'carrot': '#e8782a', 'potato': '#c9954a', 'meat': '#d97a6a', 'milk': '#f1f1ea',
+    'egg': '#f0d48a', 'corn': '#f0b830', 'pepper': '#d9362e', 'fruit': '#e66a4a', 'fruit or flower': '#e8745a',
+    'flower': '#f0a0b8', 'vegetable': '#6bb04a', 'fish': '#e8c9a0', 'saltwater fish': '#e8a07a',
+    'freshwater fish': '#c9b080', 'seafood': '#e8805a', 'shellfish': '#d9c09a', 'crab': '#e5603a',
+    'lobster': '#d9573a', 'shrimp & lobster': '#f0905a', 'sea urchin': '#e8b05a', 'grain': '#e8d49a',
+    'rice': '#f6f0d8', 'wheat': '#e6c27a', 'mushroom': '#b99a7a', 'tomato': '#d9453a', 'bamboo shoot': '#a0c85a',
+    'melon': '#e8d030', 'eggplant': '#6a3a8a', 'cucumber': '#6aa04a', 'cabbage': '#8cc060', 'garlic': '#efe8c8',
+    'apple': '#d9453a', 'plum': '#7a3a5a', 'strawberry': '#e0384a', 'cactus fruit': '#e8742a',
+    'avocado': '#7a9a3a', 'mango': '#f2a03a', 'dragon fruit': '#d93a8a', 'blueberry': '#4a5ab8',
+    'passion fruit': '#8a2a5a', 'red fruit': '#d9453a', 'yellow fruit': '#f0c030', 'green fruit': '#8fc050',
+    'green vegetable': '#5aa04a', 'red vegetable': '#d9453a', 'yellow vegetable': '#f0c030'
+  };
+  function vessel(n) {
+    if (/Juice|Milk|Blend|Drink|Brew|Yogurt|Blaze|Splash|Party No|Tea/.test(n)) return 'glass';
+    if (/Skewers/.test(n)) return 'skewer';
+    if (/Pizza|Pie|Tart|Cake|Taco|Burger|Wrap|Bun|Souffle|Shortcake|Rolls|Mash|Popcorn/.test(n)) return 'pastry';
+    if (/Soup|Stew|Congee|Borscht|Chowder|Bisque|Broth|Noodle|Ramen|Pot|Bowl|Risotto|Rice|Sushi|Temaki|Salad/.test(n)) return 'bowl';
+    return 'plate';
+  }
+  function blobs(r, cols, n, cx, cy, rx, ry, smin, smax) {
+    var o = '';
+    for (var i = 0; i < n; i++) {
+      var a = r() * 6.283, d = Math.sqrt(r());
+      var x = cx + Math.cos(a) * d * rx, y = cy + Math.sin(a) * d * ry, sr = smin + r() * (smax - smin);
+      o += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + sr.toFixed(1) + '" ry="' + (sr * (0.6 + r() * 0.4)).toFixed(1) +
+        '" fill="' + cols[i % cols.length] + '" transform="rotate(' + Math.round(r() * 180) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>';
+    }
+    return o;
+  }
+  function dish(name, bases, tier) {
+    var r = rng(hash(name));
+    var cols = bases.map(function (b) { return COL[b] || '#e8c07a'; });
+    var bg = tier === 'prime' ? 'var(--tile-prime)' : tier === 'premium' ? 'var(--tile-premium)' : 'var(--tile)';
+    var rims = ['#b0753f', '#e9dcc0', '#2d2d33', '#8fb85a', '#c9553a', '#2f5fa8', '#cfe0b0'];
+    var rim = rims[Math.floor(r() * rims.length)];
+    var kind = vessel(name);
+    var s = '<rect width="80" height="80" fill="' + bg + '"/>';
+    if (kind === 'glass') {
+      s += '<path d="M26 22h28l-4 46a4 4 0 0 1-4 3H34a4 4 0 0 1-4-3z" fill="#f4f1e6" fill-opacity=".6" stroke="#eef3ee" stroke-width="2"/>' +
+        '<path d="M28 36h24l-2.500 32a3 3 0 0 1-3 2.500H33.500a3 3 0 0 1-3-2.500z" fill="' + cols[0] + '"/>' +
+        '<path d="M28 36h24l-.6 8H28.600z" fill="' + (cols[1] || cols[0]) + '"/>' +
+        '<path d="M31 12l7 16" stroke="' + (cols[2] || '#f2e6a0') + '" stroke-width="3" stroke-linecap="round"/>' +
+        '<circle cx="55" cy="26" r="9" fill="' + cols[cols.length - 1] + '" stroke="#fff2d6" stroke-width="2"/>';
+    } else if (kind === 'skewer') {
+      s += '<rect x="8" y="24" width="64" height="44" rx="10" fill="#3a2a22" stroke="#22170f" stroke-width="2.500"/>';
+      [38, 54].forEach(function (y, ri) {
+        s += '<path d="M14 ' + y + 'h52" stroke="#d9b27a" stroke-width="2.500" stroke-linecap="round"/>';
+        for (var j = 0; j < 4; j++) {
+          s += '<circle cx="' + (22 + j * 13) + '" cy="' + y + '" r="5.500" fill="' + cols[(j + ri) % cols.length] + '"/>';
+        }
+      });
+    } else if (kind === 'pastry') {
+      s += '<ellipse cx="40" cy="48" rx="30" ry="22" fill="#c98a4a" stroke="#8a5a2a" stroke-width="2.500"/>' +
+        '<ellipse cx="40" cy="44" rx="25" ry="17" fill="' + cols[0] + '"/>' +
+        blobs(r, cols.concat(['#7fae5a']), 6, 40, 44, 18, 11, 3, 6);
+    } else {
+      var plate = kind === 'plate';
+      s += '<ellipse cx="40" cy="44" rx="31" ry="27" fill="' + rim + '" stroke="rgba(0,0,0,.28)" stroke-width="2.500"/>' +
+        '<ellipse cx="40" cy="41" rx="25" ry="21" fill="#f1e6c8"/>';
+      if (!plate) s += '<ellipse cx="40" cy="41" rx="25" ry="21" fill="' + cols[0] + '" fill-opacity=".55"/>';
+      s += blobs(r, cols.concat(['#7fae5a']), plate ? 6 : 5, 40, 41, 17, 13, plate ? 4.5 : 3.5, plate ? 8 : 7.5);
+    }
+    return s;
+  }
+  function emblem(i) {
+    var c = ['#e5603a', '#8fbf5a', '#f0c030', '#d9573a', '#6aa0c8', '#e8923a'][i % 6];
+    return '<svg width="30" height="30" viewBox="0 0 30 30"><ellipse cx="15" cy="16" rx="12" ry="10" fill="#d6c27a" stroke="#a9944f" stroke-width="2"/><circle cx="11" cy="14" r="3.5" fill="' + c + '"/><circle cx="18" cy="17" r="3" fill="#8fbf5a"/><circle cx="17" cy="11.5" r="2.200" fill="#f2b84b"/></svg>';
+  }
+
+  var LEVELS = [
+    [4, [
+      'Pineapple Risotto|Premium Pineapple;Grain',
+      'Carrot & Meat Stew|Premium Carrot;Meat',
+      'Steamed Eggs with Meat Patty|Meat;Egg',
+      'Mount Veggie Mash|Premium Potato;Vegetable',
+      'Cloud-Froth Wheat Milk|Premium Grain;Milk',
+      'Floral Fruit Claypot Milk|Milk;Fruit or Flower',
+      'Pinecarrot Blaze|Pineapple;Carrot',
+      'Fruit-Crusted Baked Fish|Fruit;Premium Fish',
+      'Pineapple Fish Skewers|Fish;Pineapple',
+      'Fish Baked Clay Pot Rice|Fish;Grain',
+      'Grilled Fish & Veggies|Freshwater Fish;Vegetable',
+      'Seafood Clay Pot Rice|Premium Seafood;Grain',
+      'Sizzling Mixed Fruit Skewers|Fruit*2',
+      'Wheat Cake|Grain;Egg',
+      'Baked Rice Pudding|Rice;Milk',
+      'Tomato Potato Cakes|Potato;Tomato',
+      'Chilled Fruit Noodles|Fruit;Premium Wheat',
+      'Four Seasons Soup|Premium Fruit;Vegetable'
+    ]],
+    [5, [
+      'Jumbo Fish Temaki|Saltwater Fish;Vegetable;Premium Rice',
+      'Crystal Fish Rice|Premium Freshwater Fish;Rice;Vegetable',
+      'Shrimp & Fish Tempura|Fish;Grain;Premium Shrimp & Lobster',
+      'Chakalaka Clam Chowder|Pepper;Vegetable;Premium Shellfish',
+      'Spicy Salsa Wrap|Premium Pepper;Meat;Grain',
+      'Fruity Wheat Milk|Premium Fruit;Wheat;Milk',
+      'Hexian Rice & Wheat Milk|Wheat;Rice;Milk',
+      'Prime Veggie Wheat Blend|Wheat*2;Premium Vegetable',
+      'Vibrant Veggie Juice|Red Fruit;Green Vegetable;Yellow Fruit',
+      'Seared Seafood Platter|Premium Saltwater Fish;Shrimp & Lobster;Shellfish',
+      'Fried Fish & Tomato Pizza|Tomato;Fish;Wheat',
+      'Seaside Skewers|Premium Seafood;Fruit;Meat',
+      'Mushroom, Fruit & Veggie Skewers|Mushroom;Vegetable;Fruit',
+      'Steamed Rice Cake|Grain;Rice;Milk',
+      'Fruity Popcorn|Corn;Red Fruit;Yellow Fruit',
+      'Hearty Fish & Veggie Ramen|Fish;Vegetable;Premium Wheat'
+    ]],
+    [6, [
+      'Chromabloom Melon Tea|Melon*2;Premium Flower',
+      'Hearty Mixed Stew|Mushroom;Premium Corn;Vegetable',
+      'Floral Melon Pie|Premium Melon;Wheat;Flower',
+      'Simmered Fish and Bamboo Soup|Bamboo Shoot;Vegetable;Premium Fish',
+      'Rare Crab & Spring Bamboo Broth|Premium Crab;Bamboo Shoot*2',
+      'Spicy Smashatouille Rice|Premium Eggplant;Pepper;Rice',
+      'Golden Jade Salad|Tomato;Premium Cucumber;Cabbage',
+      'Mille-Feuille Cabbage Pot|Premium Cabbage;Meat;Garlic',
+      'Hexian Fruity Rice Drink|Rice;Apple;Plum',
+      'Hexian Fruit Blend|Apple;Plum;Melon',
+      'Berry Bloom Milk|Premium Strawberry;Flower;Milk',
+      'Taffean Fruit Blend|Cactus Fruit;Avocado;Mango',
+      'Strawberry Shortcake|Milk;Wheat;Strawberry',
+      'Garden Fresh Pizza|Mushroom;Wheat;Cucumber',
+      'Crispy Stuffed Eggplant|Eggplant;Meat;Grain',
+      'Spicy Lobster Soup|Fruit;Pepper;Premium Lobster'
+    ]],
+    [7, [
+      'Field & Orchard Salad|Fruit;Cucumber;Carrot',
+      'Urchin Shell Steamed Egg|Premium Sea Urchin;Crab;Egg',
+      "Dreamy Garden's Bounty Feast|Bamboo Shoot;Prime Vegetable;Flower",
+      'Dreamy Fish Trio|Prime Saltwater Fish;Mushroom;Tomato',
+      'Tomato & Bamboo Shoot Borscht|Premium Tomato;Bamboo Shoot;Potato',
+      'Pitaya Berry Bowl|Dragon Fruit;Blueberry;Milk',
+      'Dragon Fruit & Mango Yogurt|Premium Dragon Fruit;Mango;Milk',
+      'Ocean Breeze Pizza|Seafood;Vegetable;Premium Wheat',
+      'Dreamy Miracle Garlic Lobster|Prime Lobster;Vegetable;Garlic',
+      'Blueberry Souffle|Premium Blueberry;Wheat;Milk',
+      'Cream Cheese Garlic Bun|Premium Garlic;Grain;Milk'
+    ]],
+    [8, [
+      'Seabreeze Lobster Stew|Premium Lobster;Freshwater Fish;Shellfish;Mushroom',
+      'Dreamy Coast Seafood Feast|Prime Shrimp & Lobster;Fish;Vegetable;Mushroom',
+      'Rainbow Fruit Rice Bowl|Yellow Fruit;Green Fruit;Red Fruit;Premium Grain',
+      'Dreamy Ruby & Emerald Fish Feast|Prime Freshwater Fish;Green Vegetable;Red Vegetable',
+      'Dreamy Shellfish & Seafood Platter|Lobster;Mushroom;Crab;Prime Shellfish',
+      "Granny's Veggie Fried Rice|Carrot;Tomato;Cabbage;Premium Grain",
+      'Dreamy Fresh-Catch Sushi|Prime Fish;Rice*2;Vegetable',
+      'Dreamy Urchin Jungle Feast|Vegetable;Fruit;Potato;Prime Sea Urchin',
+      'Dreamy Chili-Garlic Crab Pot|Garlic;Pepper;Meat;Prime Crab',
+      'Orchard Party No. 1|Mango;Plum;Avocado;Apple',
+      'Dreamy Grilled Shrimp with Fruit|Prime Fruit;Shrimp & Lobster*2',
+      'Fruity Rice Cake Trio|Premium Rice;Green Fruit;Red Fruit;Yellow Fruit',
+      'Tricolor Veggie Rice Bake|Premium Grain;Green Vegetable;Red Vegetable;Yellow Vegetable',
+      'Seasonal Veggie BBQ Party|Premium Potato;Premium Tomato;Premium Carrot;Premium Cucumber',
+      'Rice Cake Noodles with Veggies & Mushrooms|Wheat;Rice;Mushroom;Vegetable'
+    ]],
+    [9, [
+      'Dreamy Carrot Borscht|Potato;Tomato;Meat;Prime Carrot',
+      'Dreamy Eggplant Meatball Feast|Meat;Mushroom;Bamboo Shoot;Prime Eggplant',
+      'Dreamy Golden Fried Rice|Meat;Egg;Vegetable;Prime Rice',
+      'Dreamy Cabbage Spring Rolls|Meat*2;Vegetable;Prime Cabbage',
+      'Dreamy Volcano Seafood Rice|Seafood;Vegetable;Rice;Prime Pepper',
+      'Dreamy All-in-One Taco|Shrimp & Lobster;Meat;Vegetable;Prime Corn',
+      'Dreamy Light Salad|Pepper;Shrimp & Lobster;Egg;Prime Cucumber',
+      'Dreamy Passionfruit Splash|Blueberry;Mango;Melon;Prime Passion Fruit',
+      'Dreamy Melonberry Juice|Strawberry;Blueberry;Apple;Prime Melon',
+      'Dreamy Strawberry Shortcake|Egg;Milk;Wheat;Prime Strawberry',
+      'Dreamy Cottage Pie|Milk;Grain;Meat;Prime Potato',
+      'Dreamy Pineapple Lava Tart|Egg;Wheat;Milk;Prime Pineapple',
+      'Dreamy Dragon Lava Cake|Wheat;Milk;Egg;Prime Dragon Fruit',
+      'Dreamy Wheatstack Burger|Cabbage;Egg;Meat;Prime Wheat',
+      'Dreamy Minced Garlic Seafood Platter|Lobster;Seafood;Crab;Prime Garlic',
+      'Dreamy Stargazy Blueberry Pie|Fish;Wheat;Shellfish;Prime Blueberry',
+      'Dreamy Tomato Noodle Soup|Garlic;Wheat;Milk;Prime Tomato'
+    ]]
+  ];
+
+  document.getElementById('more').innerHTML = LEVELS.map(function (L, li) {
+    var rows = L[1], total = rows.length, rem = total % 3;
+    var cards = rows.map(function (line, idx) {
+      var parts = line.split('|'), name = parts[0];
+      var ings = parts[1].split(';').map(function (t) {
+        var q = t.split('*');
+        return { label: q[0], qty: q[1] || '' };
+      });
+      var tier = '';
+      ings.forEach(function (g) {
+        if (/^Prime /.test(g.label)) tier = 'prime';
+        else if (/^Premium /.test(g.label) && tier !== 'prime') tier = 'premium';
+      });
+      var bases = ings.map(function (g) { return split(g.label).base; });
+      var cls = '';
+      if (rem === 1 && idx === total - 1) cls = ' c-r1';
+      if (rem === 2 && idx === total - 2) cls = ' c-r2a';
+      if (rem === 2 && idx === total - 1) cls = ' c-r2b';
+      return '<article class="card' + cls + '"><div class="tile"><svg viewBox="0 0 80 80" role="img" aria-label="' + esc(name) + '">' +
+        dish(name, bases, tier) + '</svg></div><div class="info"><h3 data-hl>' + esc(name) + '</h3><ul class="need">' +
+        ings.map(function (g) {
+          return '<li>' + icon(g.label) + '<span data-hl>' + esc(g.label) + '</span>' + (g.qty ? ' <span class="qty">x' + g.qty + '</span>' : '') + '</li>';
+        }).join('') + '</ul></div></article>';
+    }).join('');
+    return '<section class="board" aria-labelledby="l' + L[0] + '"><header class="bar"><div class="bar-icon" aria-hidden="true">' + emblem(li) +
+      '</div><h2 id="l' + L[0] + '">Chef level ' + L[0] + ' recipes</h2></header><div class="grid grid--3">' + cards + '</div></section>';
+  }).join('');
+})();
+</script>
+
+<script>
+/* Flower breeding charts: every chart is drawn from the trees listed in SPECIES below. */
+(function () {
+  function esc(s) {
+    return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  function hex(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  function mix(h, t, to) {
+    return '#' + hex(h).map(function (v) {
+      var r = Math.round(v * (1 - t) + to * t);
+      return (r < 16 ? '0' : '') + r.toString(16);
+    }).join('');
+  }
+  function pc(v) { return (v * 100).toFixed(3) + '%'; }
+  function em(v) { return v.toFixed(3) + 'em'; }
+
+  var COLORS = {
+    'Red': '#e0384a', 'Orange': '#f08a2a', 'Yellow': '#f6d44a', 'White': '#eef2e8', 'Teal': '#3fc3a4',
+    'Blue': '#4a6ad8', 'Pink': '#f08a9a', 'Purple': '#9a5fd8', 'Green': '#6bbf3a', 'Mauve': '#a56fe0',
+    'Black Velvet': '#8a1f3a', 'Golden Yellow': '#f2a32a', 'Russet': '#e8756a', 'Sunset': '#f2a23a',
+    'Blush': '#f6b8c0', 'Coral': '#f08a6a', 'Rose Pink': '#f08aa0', 'Sky Blue': '#6aa8f0', 'Starlace': '#6a4ad0',
+    'Canary': '#f6c43a', 'Lime': '#a8e04a', 'Tangerine': '#e86a2a', 'Cream': '#f8e08a', 'Pastel Pink': '#f6b0c8',
+    'Violet': '#7a6ae0', 'Amethyst': '#7a3ac0', 'Fuchsia': '#e8508a', 'Twilight': '#8a4ac0', 'Dusty': '#5a3a98',
+    'Primrose': '#f6c040', 'Nightstar': '#1a3ab0', 'Saffron': '#f6a030', 'Jade Gold': '#f8d860',
+    'Champagne': '#f6c0a8', 'Alpenglow': '#f08aa0', 'Amberglow': '#f2923a', 'Blue Ice': '#8ad8f0',
+    'Baby Blue': '#cfeaf8', 'Frostwhite': '#b8e0f8'
+  };
+
+  /* Flower shapes, drawn on a 48 by 48 grid and colored through --petal, --hi and --core. */
+  var STEM = '<path d="M28 30l11 9" stroke="#2f8a3a" stroke-width="4.5" stroke-linecap="round" fill="none"/>';
+  function g(inner) { return '<g transform="translate(22 22)" fill="var(--petal)" stroke="rgba(0,0,0,.18)" stroke-width="1">' + inner + '</g>'; }
+  function ell(n, rx, ry, off, rot, fill) {
+    var o = '';
+    for (var k = 0; k < n; k++) {
+      o += '<ellipse cx="0" cy="' + off + '" rx="' + rx + '" ry="' + ry + '" transform="rotate(' + (rot + k * 360 / n).toFixed(1) + ')"' + (fill ? ' fill="' + fill + '"' : '') + '/>';
+    }
+    return o;
+  }
+  function cir(n, r, off, rot, fill) {
+    var o = '';
+    for (var k = 0; k < n; k++) {
+      o += '<circle cx="0" cy="' + off + '" r="' + r + '" transform="rotate(' + (rot + k * 360 / n).toFixed(1) + ')"' + (fill ? ' fill="' + fill + '"' : '') + '/>';
+    }
+    return o;
+  }
+  var SY = {
+    lily: g(ell(5, 7, 10.5, -10, 0)) + '<circle cx="22" cy="22" r="5" fill="var(--core)"/>',
+    protea: g(ell(14, 3, 8.5, -11, 0) + ell(10, 3.6, 6.5, -6, 18, 'var(--hi)')) + '<circle cx="22" cy="22" r="4" fill="var(--core)"/>',
+    bell: '<g transform="rotate(-18 22 22)"><path d="M12 15c0-8 20-8 20 0 0 4 3 8 5 11-9 5-21 5-30 0 2-3 5-7 5-11z" fill="var(--petal)" stroke="rgba(0,0,0,.2)" stroke-width="1"/><ellipse cx="22" cy="27" rx="13.5" ry="4" fill="var(--hi)" stroke="rgba(0,0,0,.18)" stroke-width="1"/><circle cx="22" cy="27" r="2.4" fill="var(--core)"/></g><circle cx="35" cy="37" r="3.5" fill="var(--hi)" stroke="rgba(0,0,0,.18)" stroke-width="1"/>',
+    amaryllis: g(ell(6, 5.5, 11, -9, 0)) + '<circle cx="22" cy="22" r="3.5" fill="var(--hi)"/><circle cx="22" cy="22" r="1.6" fill="var(--core)"/>',
+    sunflower: g(ell(14, 2.8, 7, -13, 0)) + '<circle cx="22" cy="22" r="8.5" fill="#6a3a1a" stroke="rgba(0,0,0,.25)" stroke-width="1"/>',
+    daisy: g(ell(9, 4.5, 8, -10, 0)) + '<circle cx="22" cy="22" r="5.5" fill="#f6d44a" stroke="rgba(0,0,0,.2)" stroke-width="1"/>',
+    rose: g(cir(6, 7.5, -9, 0) + cir(5, 5.5, -5, 20, 'var(--hi)')) + '<circle cx="22" cy="22" r="3.5" fill="var(--core)"/>',
+    dahlia: g(ell(12, 3.6, 7.5, -11, 0) + ell(9, 3.4, 6, -6.5, 20, 'var(--hi)')) + '<circle cx="22" cy="22" r="3" fill="#f6b030"/>',
+    stock: '<g fill="var(--petal)" stroke="rgba(0,0,0,.18)" stroke-width="1"><circle cx="21" cy="8" r="4.5"/><circle cx="17" cy="14" r="5"/><circle cx="25" cy="14.5" r="4.5"/><circle cx="16" cy="21" r="5"/><circle cx="24" cy="22" r="5"/><circle cx="20" cy="28" r="5"/><circle cx="26" cy="29" r="4"/></g><g fill="var(--hi)"><circle cx="21" cy="8" r="1.6"/><circle cx="17" cy="14" r="1.6"/><circle cx="24" cy="22" r="1.6"/><circle cx="20" cy="28" r="1.6"/></g>',
+    canna: g(ell(3, 8, 11, -9, 0) + ell(3, 5.5, 8, -6, 60, 'var(--hi)')) + '<circle cx="22" cy="22" r="3" fill="var(--core)"/>',
+    moss: g(cir(5, 8, -9, 0)) + '<circle cx="22" cy="22" r="5.5" fill="var(--hi)"/><circle cx="22" cy="22" r="3" fill="#f6a030"/>',
+    agapanthus: g(cir(9, 4.2, -12, 0) + cir(5, 4, -6, 10, 'var(--hi)')) + '<circle cx="22" cy="22" r="3.2" fill="var(--core)"/>',
+    adonis: g(ell(10, 4.5, 9, -9.5, 0)) + '<circle cx="22" cy="22" r="4.5" fill="#f6d44a" stroke="rgba(0,0,0,.2)" stroke-width="1"/><circle cx="22" cy="22" r="1.8" fill="var(--core)"/>'
+  };
+  document.body.insertAdjacentHTML('afterbegin',
+    '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
+    Object.keys(SY).map(function (k) { return '<symbol id="f-' + k + '" viewBox="0 0 48 48">' + STEM + SY[k] + '</symbol>'; }).join('') +
+    '</defs></svg>');
+
+  /* b: base flower, c: a cross of two flowers, p: a finished flower used again as an input.
+     t is the ring color: b base, h hybrid, r rare, g top tier. The optional last number forces a row. */
+  function b(n) { return { name: n, t: 'b' }; }
+  function p(n, t) { return { name: n, t: t }; }
+  function c(n, t, a, bb, ov) { return { name: n, t: t, a: a, b: bb, ov: ov }; }
+
+  var SPECIES = [
+    ['Lily', 'lily', '#e9efe2', [
+      c('Black Velvet', 'r', c('Mauve', 'h', b('Teal'), b('Teal')), p('Mauve', 'h')),
+      c('Golden Yellow', 'h', b('Yellow'), b('White'))]],
+    ['King Protea', 'protea', '#b06ad8', [
+      c('Sunset', 'r', c('Russet', 'h', b('Red'), b('Red')), p('Russet', 'h')),
+      c('Blush', 'h', b('White'), b('Purple'))]],
+    ['Bellflower', 'bell', '#f2f6d0', [
+      c('Starlace', 'g', c('Rose Pink', 'r', b('Yellow'), c('Coral', 'h', b('White'), b('White'))), p('Rose Pink', 'r')),
+      c('Starlace', 'g', p('Rose Pink', 'r'), c('Sky Blue', 'h', b('Yellow'), b('Teal')), 3)]],
+    ['Amaryllis', 'amaryllis', '#f06a2a', [
+      c('Lime', 'r', c('Canary', 'h', b('Orange'), b('Orange')), p('Canary', 'h')),
+      c('Blush', 'h', b('White'), b('Red'))]],
+    ['Sunflower', 'sunflower', '#f2a32a', [
+      c('Pastel Pink', 'r', c('Tangerine', 'h', b('Yellow'), b('Red')), c('Cream', 'h', b('Green'), b('Green')))]],
+    ['Daisy', 'daisy', '#b8d8c0', [
+      c('Violet', 'r', c('Pastel Pink', 'h', b('White'), b('Yellow')), c('Lime', 'h', b('Teal'), b('Teal')))]],
+    ['Mooncycle Rose', 'rose', '#f08a8a', [
+      c('Black Velvet', 'r', c('Mauve', 'h', b('Blue'), b('Pink')), p('Mauve', 'h')),
+      c('Cream', 'h', b('Teal'), b('Teal'))]],
+    ['Dwarf Dahlia', 'dahlia', '#f2b040', [
+      c('Amethyst', 'r', c('Pastel Pink', 'h', b('Yellow'), b('Orange')), p('Pastel Pink', 'h')),
+      c('Blush', 'r', c('Cream', 'h', b('Yellow'), b('Teal')), p('Pastel Pink', 'h'))]],
+    ['Purple Stock', 'stock', '#9a7ad8', [
+      c('Dusty', 'g', c('Twilight', 'r', b('Purple'), c('Fuchsia', 'h', b('Purple'), b('Pink'))), p('Twilight', 'r')),
+      c('Nightstar', 'g', p('Twilight', 'r'), c('Primrose', 'h', b('Pink'), b('Teal')), 3)]],
+    ['Canna', 'canna', '#e8603a', [
+      c('Champagne', 'g', c('Blush', 'h', b('Red'), b('Orange')),
+        c('Jade Gold', 'r', c('Saffron', 'h', b('Yellow'), b('Yellow')), p('Saffron', 'h')))]],
+    ['Moss Rose', 'moss', '#f6e060', [
+      c('Alpenglow', 'g', c('Blush', 'r', b('White'), c('Fuchsia', 'h', b('White'), b('Purple'))), p('Blush', 'r')),
+      c('Amberglow', 'g', b('Yellow'), p('Blush', 'r')),
+      c('Tangerine', 'h', b('Yellow'), b('Purple'))]],
+    ['Agapanthus', 'agapanthus', '#4a6ad8', [
+      c('Baby Blue', 'r', c('Blue Ice', 'h', b('White'), b('Blue')), b('White')),
+      c('Black Velvet', 'r', c('Blush', 'h', b('White'), b('Purple')), b('Purple'))]],
+    ['Winter Adonis', 'adonis', '#f2a030', [
+      c('Frostwhite', 'g', b('White'), c('Sky Blue', 'r', b('White'), c('Cream', 'h', b('White'), b('Orange')))),
+      c('Blush', 'h', b('White'), b('Red'))]]
+  ];
+
+  function leaves(n) { return n.a ? leaves(n.a) + leaves(n.b) : 1; }
+  function layout(root) {
+    var total = leaves(root), i = 0;
+    (function place(x) {
+      if (!x.a) { x.fx = (i++ + 0.5) / total; return; }
+      place(x.a); place(x.b);
+      x.fx = (x.a.fx + x.b.fx) / 2;
+      var rs = [x.a, x.b].filter(function (q) { return q.a; }).map(function (q) { return q.row; });
+      x.row = x.ov != null ? x.ov : (rs.length ? Math.max.apply(null, rs) + 1 : 1);
+    })(root);
+    (function fix(x) {
+      if (!x.a) return;
+      [x.a, x.b].forEach(function (q) { if (!q.a) q.row = x.row - 1; else fix(q); });
+    })(root);
+    return total;
+  }
+  function describe(root) {
+    var out = [];
+    (function w(x) { if (!x.a) return; w(x.a); w(x.b); out.push(x.a.name + ' plus ' + x.b.name + ' makes ' + x.name); })(root);
+    return out.join('. ') + '.';
+  }
+  function emit(root, key) {
+    var html = '', P = 2.26;
+    function node(x) {
+      var col = COLORS[x.name] || '#cfcfcf';
+      return '<div class="tnode" style="left:' + pc(x.fx) + ';top:' + em(x.row * P) + '"><div class="tico t-' + x.t +
+        '" style="--petal:' + col + ';--core:' + mix(col, 0.45, 0) + ';--hi:' + mix(col, 0.4, 255) +
+        '"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#f-' + key + '"/></svg></div><span data-hl>' + esc(x.name) + '</span></div>';
+    }
+    (function walk(x) {
+      html += node(x);
+      if (!x.a) return;
+      walk(x.a); walk(x.b);
+      var yh = x.row * P - 0.30;
+      [x.a, x.b].forEach(function (q) {
+        var y0 = q.row * P + 1.69;
+        html += '<i class="tl v" style="left:' + pc(q.fx) + ';top:' + em(y0) + ';height:' + em(yh - y0) + '"></i>';
+      });
+      html += '<i class="tl h" style="left:' + pc(Math.min(x.a.fx, x.b.fx)) + ';top:' + em(yh) + ';width:' + pc(Math.abs(x.b.fx - x.a.fx)) + '"></i>';
+      html += '<i class="tl v" style="left:' + pc(x.fx) + ';top:' + em(yh) + ';height:' + em(0.24) + '"></i>';
+    })(root);
+    return html;
+  }
+
+  document.getElementById('flowers-host').innerHTML = SPECIES.map(function (S, si) {
+    var title = S[0], key = S[1], groups = S[3];
+    var ns = groups.map(layout);
+    var N = ns.reduce(function (a, v) { return a + v; }, 0);
+    var m = Math.max.apply(null, ns);
+    var rows = groups.map(function (gr) { return gr.row + 1; });
+    var trees = groups.map(function (gr, gi) {
+      var dl = gi ? Math.min(rows[gi - 1], rows[gi]) : 0;
+      return '<div class="tree' + (gi ? ' hasdiv' : '') + '" style="--n:' + ns[gi] + ';--rows:' + rows[gi] + ';--dl:' + dl +
+        '" role="group" aria-label="' + esc(describe(gr)) + '"><div class="tcanvas">' + emit(gr, key) + '</div></div>';
+    }).join('');
+    return '<section class="board fboard" aria-labelledby="fb' + si + '"><header class="bar"><div class="bar-icon" aria-hidden="true">' +
+      '<svg width="32" height="32" viewBox="0 0 48 48" style="--petal:' + S[2] + ';--core:' + mix(S[2], 0.45, 0) + ';--hi:' + mix(S[2], 0.4, 255) +
+      '"><use href="#f-' + key + '"/></svg></div><h2 id="fb' + si + '" data-hl>' + esc(title) + ' breeding</h2></header>' +
+      '<div class="fgrid" style="--N:' + N + ';--m:' + m + '">' + trees + '</div></section>';
+  }).join('');
+})();
+</script>
+
+<script>
+(function () {
+  var input = document.getElementById('q');
+  var status = document.getElementById('status');
+  var targets = Array.prototype.slice.call(document.querySelectorAll('[data-hl]'));
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+  var fboards = Array.prototype.slice.call(document.querySelectorAll('.fboard'));
+  var FLOWER_TOTAL = fboards.length;
+  targets.forEach(function (t) { t.setAttribute('data-text', t.textContent); });
+
+  function esc(s) {
+    return s.replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function run() {
+    var terms = input.value.trim().split(/\s+/).filter(Boolean);
+    var re = null;
+    if (terms.length) {
+      re = new RegExp('(' + terms.map(function (t) {
+        return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }).join('|') + ')', 'gi');
+    }
+    targets.forEach(function (t) {
+      var txt = t.getAttribute('data-text');
+      if (!re) { t.textContent = txt; return; }
+      t.innerHTML = txt.split(re).map(function (part, i) {
+        return i % 2 ? '<mark>' + esc(part) + '</mark>' : esc(part);
+      }).join('');
+    });
+    summarize(!!re);
+  }
+
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs [role="tab"]'));
+  var panels = { recipes: document.getElementById('panel-recipes'), flowers: document.getElementById('panel-flowers') };
+  var hashes = { recipes: 'recipes', flowers: 'flower-breeding' };
+  var current = 'recipes';
+
+  function setBadge(tab, n) {
+    var el = document.querySelector('#tab-' + tab + ' .tcount');
+    el.hidden = !n;
+    el.textContent = n || '';
+  }
+  function countFlowers() {
+    return fboards.filter(function (bd) { return bd.querySelector('mark'); }).length;
+  }
+  function summarize(active) {
+    var r = active ? cards.filter(function (c) { return c.querySelector('mark'); }).length : 0;
+    var f = active ? countFlowers() : 0;
+    setBadge('recipes', r);
+    setBadge('flowers', f);
+    if (current === 'recipes') {
+      status.textContent = !active ? cards.length + ' recipes'
+        : r ? r + ' of ' + cards.length + ' recipes match' : 'No recipes match';
+    } else {
+      status.textContent = !active ? FLOWER_TOTAL + ' flowers'
+        : f ? f + ' of ' + FLOWER_TOTAL + ' flowers match' : 'No flowers match';
+    }
+  }
+  function select(tab, push) {
+    current = tab;
+    Object.keys(panels).forEach(function (k) { panels[k].hidden = k !== tab; });
+    tabs.forEach(function (b) {
+      var on = b.getAttribute('data-tab') === tab;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    if (push) { try { location.hash = hashes[tab]; } catch (e) {} }
+    run();
+  }
+  function fromHash() {
+    select(location.hash.slice(1) === 'flower-breeding' ? 'flowers' : 'recipes', false);
+  }
+
+  input.addEventListener('input', run);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && input.value) { input.value = ''; run(); }
+  });
+  tabs.forEach(function (b, i) {
+    b.addEventListener('click', function () { select(b.getAttribute('data-tab'), true); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus();
+      select(next.getAttribute('data-tab'), true);
+      e.preventDefault();
+    });
+  });
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+</script>

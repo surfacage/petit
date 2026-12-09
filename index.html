@@ -234,6 +234,13 @@
   .rc-clear { font: 700 .9rem/1 var(--font-body); color: var(--ink); background: transparent; border: 2px solid var(--card-line); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
   .rc-clear[hidden] { display: none; }
   .rc-tag[hidden] { display: none; }
+  .rc-grp { grid-column: 1 / -1; margin: 10px 0 0; font: 800 1.15rem/1.2 var(--font-display); color: var(--ink); display: flex; align-items: center; gap: 10px; }
+  .rc-grp:first-child { margin-top: 0; }
+  .rc-grp[hidden] { display: none; }
+  .rc-grp small { font: 700 .85rem var(--font-body); color: var(--ink-soft); }
+  .rc-dot { width: 22px; height: 22px; border-radius: 7px; background: var(--tile); border: 2px solid var(--tile-frame); flex: none; }
+  .rc-grp[data-r="premium"] .rc-dot { background: var(--tile-premium); }
+  .rc-grp[data-r="prime"] .rc-dot { background: var(--tile-prime); }
   .rc-cats { display: flex; flex-wrap: wrap; gap: 8px 16px; border: 0; margin: 0; padding: 0; min-width: 0; }
   .rc-cats legend { float: left; padding: 0; margin-right: 4px; font: 700 .9rem/1.9 var(--font-body); color: var(--ink-soft); }
   .rc-cat { position: relative; display: inline-flex; align-items: center; gap: 7px; font: 700 .92rem/1.2 var(--font-body); color: var(--ink); cursor: pointer; }
@@ -246,10 +253,17 @@
   .rc-cat[data-c="yel"] .rc-box { background: var(--tg-yel); border-color: var(--tg-yel-ln); }
   .rc-cat[data-c="premium"] .rc-box { border-color: var(--tg-prem); border-width: 3px; }
   .rc-cat[data-c="prime"] .rc-box { border: 3px solid transparent; background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(135deg, #8a6a14 0%, #f7e08a 22%, #c99a2e 45%, #fff4b8 60%, #b58a1c 80%, #e9c85c 100%) border-box; }
+  .rc-rbox { display: flex; flex-wrap: wrap; gap: 8px 16px; padding-left: 16px; border-left: 2px solid var(--card-line); }
+  .rc-r[data-r="0"] .rc-box { background: var(--tile); border-color: var(--tile-frame); }
+  .rc-r[data-r="1"] .rc-box { background: var(--tile-premium); border-color: var(--tile-frame); }
+  .rc-r[data-r="2"] .rc-box { background: var(--tile-prime); border-color: var(--tile-frame); }
+  .rc-r input:checked + .rc-box::after { color: #fff; }
   .rc-cat[data-c="flo"] .rc-box { background: var(--tg-flo); border-color: var(--tg-flo-ln); }
   .rc-cat input:checked + .rc-box::after { content: "\2713"; font-size: 14px; font-weight: 800; line-height: 1; color: var(--ink); }
   .rc-cat input:focus-visible + .rc-box { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .rc-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .rc-groups { display: flex; flex-wrap: wrap; gap: 10px; }
+  .rc-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 8px 14px; border: 2px solid var(--card-line); border-radius: 16px; background: color-mix(in srgb, var(--card) 55%, transparent); }
+  .rc-gl { font: 800 .78rem/1 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
   .rc-toggle { display: inline-flex; align-items: center; gap: 9px; font: 700 .95rem/1 var(--font-body); color: var(--ink); cursor: pointer; position: relative; }
   .rc-toggle input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
   .rc-sw { width: 40px; height: 24px; border-radius: 999px; background: var(--card); border: 2px solid var(--card-line); position: relative; flex: none; transition: background .15s; }
@@ -1616,9 +1630,17 @@
   board.className = 'board rc-board';
   board.setAttribute('aria-label', 'Recipes');
   board.innerHTML = '<div class="rc-tags"><div class="rc-tags-head"><h2 id="rc-tags-h">Filter by ingredient</h2>' +
-    '<div class="rc-actions"><label class="rc-toggle"><input type="checkbox" id="rc-prem" checked><span class="rc-sw" aria-hidden="true"></span><span>Premium tags</span></label>' +
-    '<label class="rc-toggle rc-gold"><input type="checkbox" id="rc-prime" checked><span class="rc-sw" aria-hidden="true"></span><span>Prime tags</span></label>' +
-    '<button type="button" class="rc-clear" id="rc-clear" hidden>Clear filters</button></div></div>' +
+    '<button type="button" class="rc-clear" id="rc-clear" hidden>Clear filters</button></div>' +
+    '<div class="rc-groups">' +
+    '<div class="rc-group" role="group" aria-labelledby="rc-g1"><span class="rc-gl" id="rc-g1">Tags</span>' +
+    '<label class="rc-toggle"><input type="checkbox" id="rc-prem" checked><span class="rc-sw" aria-hidden="true"></span><span>Premium tags</span></label>' +
+    '<label class="rc-toggle rc-gold"><input type="checkbox" id="rc-prime" checked><span class="rc-sw" aria-hidden="true"></span><span>Prime tags</span></label></div>' +
+    '<div class="rc-group" role="group" aria-labelledby="rc-g2"><span class="rc-gl" id="rc-g2">Recipes</span>' +
+    '<label class="rc-toggle"><input type="checkbox" id="rc-rar"><span class="rc-sw" aria-hidden="true"></span><span>Group by rarity</span></label>' +
+    '<div class="rc-rbox" id="rc-rbox" role="group" aria-label="Show only recipes of a rarity">' +
+    [['0', 'Normal only'], ['1', 'Premium only'], ['2', 'Prime only']].map(function (c) {
+      return '<label class="rc-cat rc-r" data-r="' + c[0] + '"><input type="checkbox" value="' + c[0] + '"><span class="rc-box" aria-hidden="true"></span>' + c[1] + '</label>';
+    }).join('') + '</div></div></div>' +
     '<fieldset class="rc-cats" id="rc-cats"><legend>Show tags for</legend>' +
     [['sea', 'Seafood'], ['veg', 'Vegetable'], ['fru', 'Fruit'], ['org', 'Milk, meat &amp; egg'], ['yel', 'Grain'], ['flo', 'Flower'], ['premium', 'Premium only'], ['prime', 'Prime only']].map(function (c) {
       return '<label class="rc-cat" data-c="' + c[0] + '"><input type="checkbox" value="' + c[0] + '"><span class="rc-box" aria-hidden="true"></span>' + c[1] + '</label>';
@@ -1636,6 +1658,17 @@
     labels.push(Object.keys(set));
     Object.keys(set).forEach(function (k) { counts[k] = (counts[k] || 0) + 1; });
     grid.appendChild(c);
+  });
+  var RAR = [['normal', 'Normal'], ['premium', 'Premium'], ['prime', 'Prime']];
+  var rarity = cards.map(function (c) {
+    var r = c.querySelector('.tile rect'), f = r ? r.getAttribute('fill') || '' : '';
+    return /prime/.test(f) ? 2 : /premium/.test(f) ? 1 : 0;
+  });
+  var heads = RAR.map(function (r) {
+    var e = document.createElement('h3');
+    e.className = 'rc-grp';
+    e.setAttribute('data-r', r[0]);
+    return e;
   });
   var names = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b); });
   var max = counts[names[0]];
@@ -1655,8 +1688,19 @@
     return '<button type="button" class="rc-tag" aria-pressed="false" style="--s:' + size + '"' + (catOf(n) ? ' data-cat="' + catOf(n) + '"' : '') + (/^Premium /.test(n) ? ' data-prem="1"' : '') + (/^Prime /.test(n) ? ' data-prime="1"' : '') + ' data-tag="' + n.replace(/"/g, '&quot;') + '">' +
       n.replace(/&/g, '&amp;') + '<small aria-hidden="true">' + counts[n] + '</small></button>';
   }).join('');
-  var clear = board.querySelector('#rc-clear'), empty = board.querySelector('#rc-empty'), prem = board.querySelector('#rc-prem'), prime = board.querySelector('#rc-prime'), catBox = board.querySelector('#rc-cats');
+  var clear = board.querySelector('#rc-clear'), empty = board.querySelector('#rc-empty'), prem = board.querySelector('#rc-prem'), prime = board.querySelector('#rc-prime'), rar = board.querySelector('#rc-rar'), rbox = board.querySelector('#rc-rbox'), catBox = board.querySelector('#rc-cats');
 
+  function arrange() {
+    if (rar.checked) {
+      RAR.forEach(function (r, k) {
+        grid.appendChild(heads[k]);
+        cards.forEach(function (c, i) { if (rarity[i] === k) grid.appendChild(c); });
+      });
+    } else {
+      heads.forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
+      cards.forEach(function (c) { grid.appendChild(c); });
+    }
+  }
   function tierOf(l) { return /^Premium /.test(l) ? 'premium' : /^Prime /.test(l) ? 'prime' : 'base'; }
   function apply() {
     var on = Array.prototype.slice.call(catBox.querySelectorAll('input:checked')).map(function (i) { return i.value; });
@@ -1670,18 +1714,31 @@
       var t = tierOf(l);
       return t === 'base' || tiers.indexOf(t) > -1 || (t === 'premium' ? prem.checked : prime.checked);
     }
+    var rsel = Array.prototype.slice.call(rbox.querySelectorAll('input:checked')).map(function (i) { return +i.value; });
     var shown = [];
     cards.forEach(function (c, i) {
       var ok = selected.every(function (t) { return labels[i].indexOf(t) > -1; }) &&
-        (!on.length || labels[i].some(labelOk));
+        (!on.length || labels[i].some(labelOk)) &&
+        (!rsel.length || rsel.indexOf(rarity[i]) > -1);
       c.hidden = !ok;
       c.classList.remove('c-r1', 'c-r2a', 'c-r2b');
       if (ok) shown.push(c);
     });
-    var rem = shown.length % 3, n = shown.length;
-    if (rem === 1) shown[n - 1].classList.add('c-r1');
-    if (rem === 2) { shown[n - 2].classList.add('c-r2a'); shown[n - 1].classList.add('c-r2b'); }
-    clear.hidden = !selected.length && !on.length;
+    var n = shown.length;
+    function tail(list) {
+      var m = list.length, rem = m % 3;
+      if (rem === 1) list[m - 1].classList.add('c-r1');
+      if (rem === 2) { list[m - 2].classList.add('c-r2a'); list[m - 1].classList.add('c-r2b'); }
+    }
+    if (rar.checked) {
+      RAR.forEach(function (r, k) {
+        var part = shown.filter(function (c) { return rarity[cards.indexOf(c)] === k; });
+        heads[k].hidden = !part.length;
+        heads[k].innerHTML = '<span class="rc-dot"></span>' + r[1] + ' <small>' + part.length + (part.length === 1 ? ' recipe' : ' recipes') + '</small>';
+        tail(part);
+      });
+    } else tail(shown);
+    clear.hidden = !selected.length && !on.length && !rsel.length;
     empty.hidden = !!n;
     cloud.querySelectorAll('.rc-tag').forEach(function (b) {
       var t = b.getAttribute('data-tag'), sel = selected.indexOf(t) > -1;
@@ -1710,10 +1767,12 @@
   more.addEventListener('click', function () { cloud.classList.toggle('open'); measure(); });
   if (window.ResizeObserver) new ResizeObserver(measure).observe(cloud);
   window.addEventListener('resize', measure);
-  clear.addEventListener('click', function () { selected = []; catBox.querySelectorAll('input').forEach(function (i) { i.checked = false; }); apply(); });
+  clear.addEventListener('click', function () { selected = []; catBox.querySelectorAll('input').forEach(function (i) { i.checked = false; }); rbox.querySelectorAll('input').forEach(function (i) { i.checked = false; }); apply(); });
+  rar.addEventListener('change', function () { arrange(); apply(); });
   prem.addEventListener('change', apply);
   prime.addEventListener('change', apply);
   catBox.addEventListener('change', apply);
+  rbox.addEventListener('change', apply);
   window.__recipeTags = function () { return selected.length; };
 })();
 </script>

@@ -462,7 +462,7 @@
     <p class="status" id="status" aria-live="polite">119 recipes</p>
     <label class="search" for="q">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L20 20"/></svg>
-      <input id="q" type="search" placeholder="Search recipes or ingredients" autocomplete="off" spellcheck="false" aria-label="Search recipes or ingredients">
+      <input id="q" type="search" placeholder="Search recipe names (3+ letters)" autocomplete="off" spellcheck="false" aria-label="Search recipe names, at least 3 letters">
     </label>
     </div>
   </div>
@@ -1654,7 +1654,7 @@
   cards.forEach(function (c) {
     c.classList.remove('c-r1', 'c-r2a', 'c-r2b');
     var set = {};
-    c.querySelectorAll('.need li > span[data-hl]').forEach(function (s) { set[s.textContent.trim()] = 1; });
+    c.querySelectorAll('.need li > span:not(.qty)').forEach(function (s) { set[s.textContent.trim()] = 1; s.removeAttribute('data-hl'); });
     labels.push(Object.keys(set));
     Object.keys(set).forEach(function (k) { counts[k] = (counts[k] || 0) + 1; });
     grid.appendChild(c);
@@ -1701,6 +1701,13 @@
       cards.forEach(function (c) { grid.appendChild(c); });
     }
   }
+  var nameTerms = [];
+  window.__setRecipeQuery = function (q) {
+    var t = (q || '').trim().toLowerCase();
+    nameTerms = t.length >= 3 ? t.split(/\s+/) : [];
+    apply();
+  };
+  var names3 = cards.map(function (c) { return c.querySelector('h3').textContent.toLowerCase(); });
   function tierOf(l) { return /^Premium /.test(l) ? 'premium' : /^Prime /.test(l) ? 'prime' : 'base'; }
   function apply() {
     var on = Array.prototype.slice.call(catBox.querySelectorAll('input:checked')).map(function (i) { return i.value; });
@@ -1719,7 +1726,8 @@
     cards.forEach(function (c, i) {
       var ok = selected.every(function (t) { return labels[i].indexOf(t) > -1; }) &&
         (!on.length || labels[i].some(labelOk)) &&
-        (!rsel.length || rsel.indexOf(rarity[i]) > -1);
+        (!rsel.length || rsel.indexOf(rarity[i]) > -1) &&
+        nameTerms.every(function (t) { return names3[i].indexOf(t) > -1; });
       c.hidden = !ok;
       c.classList.remove('c-r1', 'c-r2a', 'c-r2b');
       if (ok) shown.push(c);
@@ -1740,6 +1748,7 @@
     } else tail(shown);
     clear.hidden = !selected.length && !on.length && !rsel.length;
     empty.hidden = !!n;
+    empty.textContent = nameTerms.length ? 'No recipe name matches your search and filters.' : 'No recipe matches the selected filters.';
     cloud.querySelectorAll('.rc-tag').forEach(function (b) {
       var t = b.getAttribute('data-tag'), sel = selected.indexOf(t) > -1;
       b.setAttribute('aria-pressed', sel ? 'true' : 'false');
@@ -1808,6 +1817,7 @@
       return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }).join('|') + ')', 'gi');
   }
+  function mainRe() { return queries.main.trim().length >= 3 ? regexFor(queries.main) : null; }
   function paint(list, re) {
     list.forEach(function (t) {
       var txt = t.getAttribute('data-text');
@@ -1827,9 +1837,10 @@
   function scope() { return current === 'crops' ? 'crops' : 'main'; }
   function run() {
     queries[scope()] = input.value;
-    paint(targets, regexFor(queries.main));
+    paint(targets, mainRe());
     paint(cropTargets, regexFor(queries.crops));
     filterCrops(!!regexFor(queries.crops));
+    if (window.__setRecipeQuery) window.__setRecipeQuery(mainRe() ? queries.main : '');
     summarize();
   }
 
@@ -1856,16 +1867,19 @@
         : cm ? cm + ' matches in ' + ck + (ck === 1 ? ' crop' : ' crops') : 'No crops match';
       return;
     }
-    var active = !!regexFor(queries.main);
+    var active = !!mainRe();
     var shownCards = cards.filter(function (c) { return !c.hidden; });
     var tagged = shownCards.length !== cards.length;
     var r = active ? shownCards.filter(function (c) { return c.querySelector('mark'); }).length : 0;
     var f = active ? countFlowers() : 0;
     setBadge('recipes', r);
     setBadge('flowers', f);
-    if (current === 'recipes') {
+    var short = queries.main.trim().length > 0 && queries.main.trim().length < 3;
+    if (short && current !== 'farming') {
+      status.textContent = 'Type 3+ letters to search';
+    } else if (current === 'recipes') {
       status.textContent = !active ? (tagged ? shownCards.length + ' of ' + cards.length + ' recipes' : cards.length + ' recipes')
-        : r ? r + ' of ' + shownCards.length + ' recipes match' : 'No recipes match';
+        : r ? r + ' of ' + cards.length + ' recipes match' : 'No recipes match';
     } else if (current === 'farming') {
       status.textContent = 'Farming guide (not searched)';
     } else {
@@ -1876,7 +1890,7 @@
   function select(tab, push) {
     current = tab;
     input.value = queries[scope()];
-    input.placeholder = tab === 'crops' ? 'Search crops' : (window.matchMedia && window.matchMedia('(max-width: 720px)').matches ? 'Search recipes' : 'Search recipes or ingredients');
+    input.placeholder = tab === 'crops' ? 'Search crops' : (window.matchMedia && window.matchMedia('(max-width: 720px)').matches ? 'Search recipes' : 'Search recipe names (3+ letters)');
     input.setAttribute('aria-label', input.placeholder);
     Object.keys(panels).forEach(function (k) { panels[k].hidden = k !== tab; });
     tabs.forEach(function (b) {

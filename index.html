@@ -261,6 +261,11 @@
   .rc-cat[data-c="flo"] .rc-box { background: var(--tg-flo); border-color: var(--tg-flo-ln); }
   .rc-cat input:checked + .rc-box::after { content: "\2713"; font-size: 14px; font-weight: 800; line-height: 1; color: var(--ink); }
   .rc-cat input:focus-visible + .rc-box { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .rc-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .rc-body[hidden] { display: none; }
+  .rc-active { background: var(--mark); color: var(--mark-ink); border-radius: 999px; font: 800 .85rem/1 var(--font-body); padding: 7px 12px; }
+  .rc-active[hidden] { display: none; }
+  .rc-headact { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .rc-groups { display: flex; flex-wrap: wrap; gap: 10px; }
   .rc-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 8px 14px; border: 2px solid var(--card-line); border-radius: 16px; background: color-mix(in srgb, var(--card) 55%, transparent); }
   .rc-gl { font: 800 .78rem/1 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
@@ -462,7 +467,7 @@
     <p class="status" id="status" aria-live="polite">119 recipes</p>
     <label class="search" for="q">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L20 20"/></svg>
-      <input id="q" type="search" placeholder="Search recipe names (3+ letters)" autocomplete="off" spellcheck="false" aria-label="Search recipe names, at least 3 letters">
+      <input id="q" type="search" placeholder="Search recipe names" autocomplete="off" spellcheck="false" aria-label="Search recipe names, at least 3 letters">
     </label>
     </div>
   </div>
@@ -1649,6 +1654,30 @@
     '<button type="button" class="rc-more" id="rc-more" aria-expanded="false" aria-controls="rc-cloud" hidden>Show all tags</button></div>' +
     '<div class="grid grid--3" id="rc-grid"></div><p class="rc-empty" id="rc-empty" hidden>No recipe matches the selected filters.</p>';
   panel.insertBefore(board, panel.firstChild);
+  var tagsEl = board.querySelector('.rc-tags'), headEl = tagsEl.querySelector('.rc-tags-head');
+  var bodyEl = document.createElement('div');
+  bodyEl.className = 'rc-body';
+  bodyEl.id = 'rc-body';
+  while (headEl.nextSibling) bodyEl.appendChild(headEl.nextSibling);
+  tagsEl.appendChild(bodyEl);
+  var actEl = document.createElement('div');
+  actEl.className = 'rc-headact';
+  actEl.innerHTML = '<label class="rc-toggle"><input type="checkbox" id="rc-show" checked aria-controls="rc-body"><span class="rc-sw" aria-hidden="true"></span><span>Show filters</span></label>';
+  var activeEl = document.createElement('span');
+  activeEl.className = 'rc-active';
+  activeEl.id = 'rc-active';
+  activeEl.setAttribute('role', 'status');
+  activeEl.hidden = true;
+  actEl.appendChild(activeEl);
+  actEl.appendChild(headEl.querySelector('#rc-clear'));
+  headEl.appendChild(actEl);
+  var showBox = actEl.querySelector('#rc-show'), activeCount = 0;
+  function updateActive() {
+    var on = !showBox.checked && activeCount > 0;
+    activeEl.hidden = !on;
+    activeEl.textContent = on ? activeCount + (activeCount === 1 ? ' filter active' : ' filters active') : '';
+  }
+  showBox.addEventListener('change', function () { bodyEl.hidden = !this.checked; updateActive(); });
   var grid = board.querySelector('#rc-grid');
   var counts = {}, labels = [];
   cards.forEach(function (c) {
@@ -1747,6 +1776,8 @@
       });
     } else tail(shown);
     clear.hidden = !selected.length && !on.length && !rsel.length;
+    activeCount = selected.length + on.length + rsel.length;
+    updateActive();
     empty.hidden = !!n;
     empty.textContent = nameTerms.length ? 'No recipe name matches your search and filters.' : 'No recipe matches the selected filters.';
     cloud.querySelectorAll('.rc-tag').forEach(function (b) {
@@ -1890,7 +1921,7 @@
   function select(tab, push) {
     current = tab;
     input.value = queries[scope()];
-    input.placeholder = tab === 'crops' ? 'Search crops' : (window.matchMedia && window.matchMedia('(max-width: 720px)').matches ? 'Search recipes' : 'Search recipe names (3+ letters)');
+    input.placeholder = tab === 'crops' ? 'Search crops' : (window.matchMedia && window.matchMedia('(max-width: 720px)').matches ? 'Search recipes' : 'Search recipe names');
     input.setAttribute('aria-label', input.placeholder);
     Object.keys(panels).forEach(function (k) { panels[k].hidden = k !== tab; });
     tabs.forEach(function (b) {

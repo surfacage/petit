@@ -226,6 +226,28 @@
   .cr-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .cr-chip[hidden] { display: none; }
   .cr-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--cc); border: 1px solid rgba(0,0,0,.25); }
+  .fx-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin: 0 0 14px; }
+  .fx-head h2 { margin: 0; font: 800 1.5rem/1.15 var(--font-display); color: var(--ink); }
+  .fx-head p { margin: 0; font-weight: 700; color: var(--ink-soft); }
+  #flowers-host { display: block; column-count: 2; column-gap: 16px; }
+  @media (max-width: 760px) { #flowers-host { column-count: 1; } }
+  .fx { break-inside: avoid; margin: 0 0 16px; padding: 12px; border-radius: 22px; background: color-mix(in srgb, var(--ac) 14%, var(--card)); border: 3px solid color-mix(in srgb, var(--ac) 65%, var(--card)); }
+  .fx[hidden] { display: none; }
+  .fx-t { display: inline-flex; align-items: center; gap: 8px; margin: -26px 0 8px; padding: 5px 14px 5px 8px; border-radius: 999px; font: 800 1.05rem/1.1 var(--font-display); color: var(--ink); background: color-mix(in srgb, var(--ac) 30%, var(--card)); border: 3px solid color-mix(in srgb, var(--ac) 65%, var(--card)); }
+  .fx-t svg { width: 26px; height: 26px; --core: color-mix(in srgb, var(--petal) 45%, #3a2a10); }
+  .fx-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .fx-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1.05fr); align-items: center; gap: 6px; padding: 7px 10px; border-radius: 12px; background: var(--card); }
+  .fx-op { font-weight: 800; color: var(--ink-soft); text-align: center; }
+  .fx-n { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 700; line-height: 1.15; --core: color-mix(in srgb, var(--petal) 45%, #3a2a10); }
+  .fx-n svg { width: 24px; height: 24px; flex: none; --core: color-mix(in srgb, var(--petal) 45%, #3a2a10); }
+  .fx-out .fx-n { font-weight: 800; color: color-mix(in srgb, var(--ac) 55%, var(--ink)); }
+  .fx-none { padding: 10px 12px; border-radius: 12px; background: var(--card); font-weight: 700; color: var(--ink-soft); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .fx-res { display: contents; }
+  @media (max-width: 420px) {
+    .fx-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); row-gap: 6px; }
+    .fx-res { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; padding-top: 6px; border-top: 1px dashed var(--card-line); }
+  }
   .rc-board { padding-bottom: 4px; }
   .card[hidden] { display: none; }
   .rc-tags { padding: 18px 20px 0; display: flex; flex-direction: column; gap: 10px; }
@@ -339,38 +361,6 @@
     .tabs button { padding: 8px 10px; font-size: .84rem; gap: 5px; }
   }
 
-  /* Flower breeding: each chart is a row of small trees. Leaves share equal slots and parents sit midway between their two inputs. */
-  .fgrid { display: flex; align-items: center; padding: 32px 24px 36px; }
-  .tree { flex: var(--n) 1 0px; min-width: 0; container-type: inline-size; }
-  .tcanvas {
-    position: relative; width: 100%;
-    font-size: clamp(40px, calc(100cqw / var(--n) * var(--N) * 0.0583), 66px);
-    height: calc((var(--rows) - 1) * 2.26em + 1.45em);
-  }
-  .tree.hasdiv .tcanvas::before {
-    content: ""; position: absolute; left: 0; top: 50%; width: 1px; transform: translateY(-50%);
-    height: calc(((var(--dl) - 1) * 2.26 + 1.73) * 1em); background: var(--card-line);
-  }
-  .tnode {
-    position: absolute; display: flex; flex-direction: column; align-items: center; gap: .11em;
-    transform: translateX(-50%); white-space: nowrap; text-align: center; line-height: 1.15;
-    font-family: var(--font-display); font-weight: 800;
-  }
-  .tnode > span { font-size: max(12.5px, .27em); }
-  .tico { width: 1em; height: 1em; border-radius: 50%; display: grid; place-items: center; background: var(--fl-base); }
-  .tico.t-h { background: var(--fl-hybrid); }
-  .tico.t-r { background: var(--fl-rare); }
-  .tico.t-g { background: var(--fl-gold); }
-  .tico svg { display: block; width: 84%; height: 84%; }
-  .tl { position: absolute; background: var(--line); }
-  .tl.v { width: 1.5px; margin-left: -0.75px; }
-  .tl.h { height: 1.5px; margin-top: -0.75px; }
-  @media (max-width: 760px) {
-    .fgrid { flex-direction: column; gap: 28px; padding: 24px 16px 28px; }
-    .tree { flex: none; width: calc(100% * var(--n) / var(--m)); margin-inline: auto; }
-    .tcanvas { font-size: clamp(40px, calc(100cqw / var(--n) * 0.32), 56px); }
-    .tree.hasdiv .tcanvas::before { display: none; }
-  }
   .status { margin: 0; font-size: .9rem; font-weight: 700; color: var(--ink-soft); }
   .search { position: relative; flex: 0 1 300px; min-width: 0; width: 100%; max-width: 300px; }
   .search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--ink-soft); pointer-events: none; }
@@ -943,6 +933,7 @@
   </div>
 
   <div class="panel" id="panel-flowers" role="tabpanel" aria-labelledby="tab-flowers" hidden>
+    <header class="fx-head"><h2>Flower Breeding Combos</h2><p>Petit Planet · guide by alexiaraye</p></header>
     <div class="more" id="flowers-host"></div>
   </div>
 
@@ -1315,176 +1306,54 @@
 </script>
 
 <script>
-/* Flower breeding charts: every chart is drawn from the trees listed in SPECIES below. */
+/* Flower breeding combos: every board below is drawn from the COMBOS list. */
 (function () {
   function esc(s) {
     return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
   }
-  function hex(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
-  function mix(h, t, to) {
-    return '#' + hex(h).map(function (v) {
-      var r = Math.round(v * (1 - t) + to * t);
-      return (r < 16 ? '0' : '') + r.toString(16);
-    }).join('');
-  }
-  function pc(v) { return (v * 100).toFixed(3) + '%'; }
-  function em(v) { return v.toFixed(3) + 'em'; }
-
-  var COLORS = {
-    'Red': '#e0384a', 'Orange': '#f08a2a', 'Yellow': '#f6d44a', 'White': '#eef2e8', 'Teal': '#3fc3a4',
-    'Blue': '#4a6ad8', 'Pink': '#f08a9a', 'Purple': '#9a5fd8', 'Green': '#6bbf3a', 'Mauve': '#a56fe0',
-    'Black Velvet': '#8a1f3a', 'Golden Yellow': '#f2a32a', 'Russet': '#e8756a', 'Sunset': '#f2a23a',
-    'Blush': '#f6b8c0', 'Coral': '#f08a6a', 'Rose Pink': '#f08aa0', 'Sky Blue': '#6aa8f0', 'Starlace': '#6a4ad0',
-    'Canary': '#f6c43a', 'Lime': '#a8e04a', 'Tangerine': '#e86a2a', 'Cream': '#f8e08a', 'Pastel Pink': '#f6b0c8',
-    'Violet': '#7a6ae0', 'Amethyst': '#7a3ac0', 'Fuchsia': '#e8508a', 'Twilight': '#8a4ac0', 'Dusty': '#5a3a98',
-    'Primrose': '#f6c040', 'Nightstar': '#1a3ab0', 'Saffron': '#f6a030', 'Jade Gold': '#f8d860',
-    'Champagne': '#f6c0a8', 'Alpenglow': '#f08aa0', 'Amberglow': '#f2923a', 'Blue Ice': '#8ad8f0',
-    'Baby Blue': '#cfeaf8', 'Frostwhite': '#b8e0f8'
+  var COL = {
+    Teal: '#5fb8ae', Mauve: '#b784c9', 'Black Velvet': '#4a2840', Yellow: '#f2c230', White: '#f4f1e6', 'Golden Yellow': '#e8a81c',
+    Red: '#d83a3a', Russet: '#b5502d', Sunset: '#f08a4a', Purple: '#8a5ac8', Blush: '#f2b5c0', Orange: '#f0842a', Coral: '#f08a78',
+    'Rose Pink': '#e57a9c', Starlace: '#9a7ad8', 'Sky Blue': '#78c4ec', Canary: '#f6dc4a', Lime: '#a8d83a', Green: '#4aa04a',
+    Cream: '#f6e8b8', Tangerine: '#f5883a', 'Pastel Pink': '#f7c4d8', Violet: '#8a4ac0', Blue: '#4a7ad8', Pink: '#ee7aa8',
+    Amethyst: '#9a66c8', Fuchsia: '#d840a0', Twilight: '#6a4aa8', Dusty: '#a888a8', Primrose: '#f4e07a', Nightstar: '#2a2a78',
+    Saffron: '#f2a630', 'Jade Gold': '#c8c24a', Champagne: '#ecd2a8', Alpenglow: '#f08a90', Amberglow: '#e89a3a',
+    'Blue Ice': '#a8d8ec', 'Baby Blue': '#b8d8f4', Frostwhite: '#eef4f8'
   };
-
-  /* Flower shapes, drawn on a 48 by 48 grid and colored through --petal, --hi and --core. */
-  var STEM = '<path d="M28 30l11 9" stroke="#2f8a3a" stroke-width="4.5" stroke-linecap="round" fill="none"/>';
-  function g(inner) { return '<g transform="translate(22 22)" fill="var(--petal)" stroke="rgba(0,0,0,.18)" stroke-width="1">' + inner + '</g>'; }
-  function ell(n, rx, ry, off, rot, fill) {
-    var o = '';
-    for (var k = 0; k < n; k++) {
-      o += '<ellipse cx="0" cy="' + off + '" rx="' + rx + '" ry="' + ry + '" transform="rotate(' + (rot + k * 360 / n).toFixed(1) + ')"' + (fill ? ' fill="' + fill + '"' : '') + '/>';
-    }
-    return o;
-  }
-  function cir(n, r, off, rot, fill) {
-    var o = '';
-    for (var k = 0; k < n; k++) {
-      o += '<circle cx="0" cy="' + off + '" r="' + r + '" transform="rotate(' + (rot + k * 360 / n).toFixed(1) + ')"' + (fill ? ' fill="' + fill + '"' : '') + '/>';
-    }
-    return o;
-  }
-  var SY = {
-    lily: g(ell(5, 7, 10.5, -10, 0)) + '<circle cx="22" cy="22" r="5" fill="var(--core)"/>',
-    protea: g(ell(14, 3, 8.5, -11, 0) + ell(10, 3.6, 6.5, -6, 18, 'var(--hi)')) + '<circle cx="22" cy="22" r="4" fill="var(--core)"/>',
-    bell: '<g transform="rotate(-18 22 22)"><path d="M12 15c0-8 20-8 20 0 0 4 3 8 5 11-9 5-21 5-30 0 2-3 5-7 5-11z" fill="var(--petal)" stroke="rgba(0,0,0,.2)" stroke-width="1"/><ellipse cx="22" cy="27" rx="13.5" ry="4" fill="var(--hi)" stroke="rgba(0,0,0,.18)" stroke-width="1"/><circle cx="22" cy="27" r="2.4" fill="var(--core)"/></g><circle cx="35" cy="37" r="3.5" fill="var(--hi)" stroke="rgba(0,0,0,.18)" stroke-width="1"/>',
-    amaryllis: g(ell(6, 5.5, 11, -9, 0)) + '<circle cx="22" cy="22" r="3.5" fill="var(--hi)"/><circle cx="22" cy="22" r="1.6" fill="var(--core)"/>',
-    sunflower: g(ell(14, 2.8, 7, -13, 0)) + '<circle cx="22" cy="22" r="8.5" fill="#6a3a1a" stroke="rgba(0,0,0,.25)" stroke-width="1"/>',
-    daisy: g(ell(9, 4.5, 8, -10, 0)) + '<circle cx="22" cy="22" r="5.5" fill="#f6d44a" stroke="rgba(0,0,0,.2)" stroke-width="1"/>',
-    rose: g(cir(6, 7.5, -9, 0) + cir(5, 5.5, -5, 20, 'var(--hi)')) + '<circle cx="22" cy="22" r="3.5" fill="var(--core)"/>',
-    dahlia: g(ell(12, 3.6, 7.5, -11, 0) + ell(9, 3.4, 6, -6.5, 20, 'var(--hi)')) + '<circle cx="22" cy="22" r="3" fill="#f6b030"/>',
-    stock: '<g fill="var(--petal)" stroke="rgba(0,0,0,.18)" stroke-width="1"><circle cx="21" cy="8" r="4.5"/><circle cx="17" cy="14" r="5"/><circle cx="25" cy="14.5" r="4.5"/><circle cx="16" cy="21" r="5"/><circle cx="24" cy="22" r="5"/><circle cx="20" cy="28" r="5"/><circle cx="26" cy="29" r="4"/></g><g fill="var(--hi)"><circle cx="21" cy="8" r="1.6"/><circle cx="17" cy="14" r="1.6"/><circle cx="24" cy="22" r="1.6"/><circle cx="20" cy="28" r="1.6"/></g>',
-    canna: g(ell(3, 8, 11, -9, 0) + ell(3, 5.5, 8, -6, 60, 'var(--hi)')) + '<circle cx="22" cy="22" r="3" fill="var(--core)"/>',
-    moss: g(cir(5, 8, -9, 0)) + '<circle cx="22" cy="22" r="5.5" fill="var(--hi)"/><circle cx="22" cy="22" r="3" fill="#f6a030"/>',
-    agapanthus: g(cir(9, 4.2, -12, 0) + cir(5, 4, -6, 10, 'var(--hi)')) + '<circle cx="22" cy="22" r="3.2" fill="var(--core)"/>',
-    adonis: g(ell(10, 4.5, 9, -9.5, 0)) + '<circle cx="22" cy="22" r="4.5" fill="#f6d44a" stroke="rgba(0,0,0,.2)" stroke-width="1"/><circle cx="22" cy="22" r="1.8" fill="var(--core)"/>'
-  };
-  document.body.insertAdjacentHTML('afterbegin',
-    '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
-    Object.keys(SY).map(function (k) { return '<symbol id="f-' + k + '" viewBox="0 0 48 48">' + STEM + SY[k] + '</symbol>'; }).join('') +
-    '</defs></svg>');
-
-  /* b: base flower, c: a cross of two flowers, p: a finished flower used again as an input.
-     t is the ring color: b base, h hybrid, r rare, g top tier. The optional last number forces a row. */
-  function b(n) { return { name: n, t: 'b' }; }
-  function p(n, t) { return { name: n, t: t }; }
-  function c(n, t, a, bb, ov) { return { name: n, t: t, a: a, b: bb, ov: ov }; }
-
-  var SPECIES = [
-    ['Lily', 'lily', '#e9efe2', [
-      c('Black Velvet', 'r', c('Mauve', 'h', b('Teal'), b('Teal')), p('Mauve', 'h')),
-      c('Golden Yellow', 'h', b('Yellow'), b('White'))]],
-    ['King Protea', 'protea', '#b06ad8', [
-      c('Sunset', 'r', c('Russet', 'h', b('Red'), b('Red')), p('Russet', 'h')),
-      c('Blush', 'h', b('White'), b('Purple'))]],
-    ['Bellflower', 'bell', '#f2f6d0', [
-      c('Starlace', 'g', c('Rose Pink', 'r', b('Yellow'), c('Coral', 'h', b('White'), b('White'))), p('Rose Pink', 'r')),
-      c('Starlace', 'g', p('Rose Pink', 'r'), c('Sky Blue', 'h', b('Yellow'), b('Teal')), 3)]],
-    ['Amaryllis', 'amaryllis', '#f06a2a', [
-      c('Lime', 'r', c('Canary', 'h', b('Orange'), b('Orange')), p('Canary', 'h')),
-      c('Blush', 'h', b('White'), b('Red'))]],
-    ['Sunflower', 'sunflower', '#f2a32a', [
-      c('Pastel Pink', 'r', c('Tangerine', 'h', b('Yellow'), b('Red')), c('Cream', 'h', b('Green'), b('Green')))]],
-    ['Daisy', 'daisy', '#b8d8c0', [
-      c('Violet', 'r', c('Pastel Pink', 'h', b('White'), b('Yellow')), c('Lime', 'h', b('Teal'), b('Teal')))]],
-    ['Mooncycle Rose', 'rose', '#f08a8a', [
-      c('Black Velvet', 'r', c('Mauve', 'h', b('Blue'), b('Pink')), p('Mauve', 'h')),
-      c('Cream', 'h', b('Teal'), b('Teal'))]],
-    ['Dwarf Dahlia', 'dahlia', '#f2b040', [
-      c('Amethyst', 'r', c('Pastel Pink', 'h', b('Yellow'), b('Orange')), p('Pastel Pink', 'h')),
-      c('Blush', 'r', c('Cream', 'h', b('Yellow'), b('Teal')), p('Pastel Pink', 'h'))]],
-    ['Purple Stock', 'stock', '#9a7ad8', [
-      c('Dusty', 'g', c('Twilight', 'r', b('Purple'), c('Fuchsia', 'h', b('Purple'), b('Pink'))), p('Twilight', 'r')),
-      c('Nightstar', 'g', p('Twilight', 'r'), c('Primrose', 'h', b('Pink'), b('Teal')), 3)]],
-    ['Canna', 'canna', '#e8603a', [
-      c('Champagne', 'g', c('Blush', 'h', b('Red'), b('Orange')),
-        c('Jade Gold', 'r', c('Saffron', 'h', b('Yellow'), b('Yellow')), p('Saffron', 'h')))]],
-    ['Moss Rose', 'moss', '#f6e060', [
-      c('Alpenglow', 'g', c('Blush', 'r', b('White'), c('Fuchsia', 'h', b('White'), b('Purple'))), p('Blush', 'r')),
-      c('Amberglow', 'g', b('Yellow'), p('Blush', 'r')),
-      c('Tangerine', 'h', b('Yellow'), b('Purple'))]],
-    ['Agapanthus', 'agapanthus', '#4a6ad8', [
-      c('Baby Blue', 'r', c('Blue Ice', 'h', b('White'), b('Blue')), b('White')),
-      c('Black Velvet', 'r', c('Blush', 'h', b('White'), b('Purple')), b('Purple'))]],
-    ['Winter Adonis', 'adonis', '#f2a030', [
-      c('Frostwhite', 'g', b('White'), c('Sky Blue', 'r', b('White'), c('Cream', 'h', b('White'), b('Orange')))),
-      c('Blush', 'h', b('White'), b('Red'))]]
+  /* name, accent color, then rows of [first flower, second flower, result] */
+  var COMBOS = [
+    ['Lily', '#7cb88a', [['Teal', 'Teal', 'Mauve'], ['Mauve', 'Mauve', 'Black Velvet'], ['Yellow', 'White', 'Golden Yellow']]],
+    ['King Protea', '#d9a0d8', [['Red', 'Red', 'Russet'], ['Russet', 'Russet', 'Sunset'], ['White', 'Purple', 'Blush']]],
+    ['Bellflower', '#7cc4b4', [['White', 'White', 'Coral'], ['Yellow', 'Coral', 'Rose Pink'], ['Rose Pink', 'Rose Pink', 'Starlace'], ['Yellow', 'Teal', 'Sky Blue'], ['Rose Pink', 'Sky Blue', 'Starlace']]],
+    ['Amaryllis', '#e8703a', [['Orange', 'Orange', 'Canary'], ['Canary', 'Canary', 'Lime'], ['White', 'Red', 'Blush']]],
+    ['Sunflower', '#e8862a', [['Yellow', 'Red', 'Tangerine'], ['Green', 'Green', 'Cream'], ['Tangerine', 'Cream', 'Pastel Pink']]],
+    ['Daisy', '#e8c64a', [['White', 'Yellow', 'Pastel Pink'], ['Teal', 'Teal', 'Lime'], ['Pastel Pink', 'Lime', 'Violet']]],
+    ['Mooncycle Rose', '#6cb8a8', [['Blue', 'Pink', 'Mauve'], ['Mauve', 'Mauve', 'Black Velvet'], ['Teal', 'Teal', 'Cream']]],
+    ['Petunia', '#8cc08a', []],
+    ['Dwarf Dahlia', '#e8b050', [['Yellow', 'Orange', 'Pastel Pink'], ['Pastel Pink', 'Pastel Pink', 'Amethyst'], ['Yellow', 'Teal', 'Cream'], ['Cream', 'Pastel Pink', 'Blush']]],
+    ['Purple Stock', '#a888d8', [['Purple', 'Pink', 'Fuchsia'], ['Purple', 'Fuchsia', 'Twilight'], ['Twilight', 'Twilight', 'Dusty'], ['Pink', 'Teal', 'Primrose'], ['Twilight', 'Primrose', 'Nightstar']]],
+    ['Canna', '#d85a3a', [['Red', 'Orange', 'Blush'], ['Yellow', 'Yellow', 'Saffron'], ['Saffron', 'Saffron', 'Jade Gold'], ['Blush', 'Jade Gold', 'Champagne']]],
+    ['Moss Rose', '#e8a030', [['White', 'Purple', 'Fuchsia'], ['White', 'Fuchsia', 'Blush'], ['Blush', 'Blush', 'Alpenglow'], ['Yellow', 'Blush', 'Amberglow'], ['Yellow', 'Purple', 'Tangerine']]],
+    ['Agapanthus', '#8ac08a', [['White', 'Blue', 'Blue Ice'], ['Blue Ice', 'White', 'Baby Blue'], ['White', 'Purple', 'Blush'], ['Blush', 'Purple', 'Black Velvet']]],
+    ['Winter Adonis', '#e8b050', [['White', 'Orange', 'Cream'], ['White', 'Cream', 'Sky Blue'], ['White', 'Sky Blue', 'Frostwhite'], ['White', 'Red', 'Blush']]]
   ];
 
-  function leaves(n) { return n.a ? leaves(n.a) + leaves(n.b) : 1; }
-  function layout(root) {
-    var total = leaves(root), i = 0;
-    (function place(x) {
-      if (!x.a) { x.fx = (i++ + 0.5) / total; return; }
-      place(x.a); place(x.b);
-      x.fx = (x.a.fx + x.b.fx) / 2;
-      var rs = [x.a, x.b].filter(function (q) { return q.a; }).map(function (q) { return q.row; });
-      x.row = x.ov != null ? x.ov : (rs.length ? Math.max.apply(null, rs) + 1 : 1);
-    })(root);
-    (function fix(x) {
-      if (!x.a) return;
-      [x.a, x.b].forEach(function (q) { if (!q.a) q.row = x.row - 1; else fix(q); });
-    })(root);
-    return total;
-  }
-  function describe(root) {
-    var out = [];
-    (function w(x) { if (!x.a) return; w(x.a); w(x.b); out.push(x.a.name + ' plus ' + x.b.name + ' makes ' + x.name); })(root);
-    return out.join('. ') + '.';
-  }
-  function emit(root, key) {
-    var html = '', P = 2.26;
-    function node(x) {
-      var col = COLORS[x.name] || '#cfcfcf';
-      return '<div class="tnode" style="left:' + pc(x.fx) + ';top:' + em(x.row * P) + '"><div class="tico t-' + x.t +
-        '" style="--petal:' + col + ';--core:' + mix(col, 0.45, 0) + ';--hi:' + mix(col, 0.4, 255) +
-        '"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#f-' + key + '"/></svg></div><span data-hl>' + esc(x.name) + '</span></div>';
-    }
-    (function walk(x) {
-      html += node(x);
-      if (!x.a) return;
-      walk(x.a); walk(x.b);
-      var yh = x.row * P - 0.30;
-      [x.a, x.b].forEach(function (q) {
-        var y0 = q.row * P + 1.69;
-        html += '<i class="tl v" style="left:' + pc(q.fx) + ';top:' + em(y0) + ';height:' + em(yh - y0) + '"></i>';
-      });
-      html += '<i class="tl h" style="left:' + pc(Math.min(x.a.fx, x.b.fx)) + ';top:' + em(yh) + ';width:' + pc(Math.abs(x.b.fx - x.a.fx)) + '"></i>';
-      html += '<i class="tl v" style="left:' + pc(x.fx) + ';top:' + em(yh) + ';height:' + em(0.24) + '"></i>';
-    })(root);
-    return html;
-  }
+  var host = document.getElementById('flowers-host');
+  host.insertAdjacentHTML('beforebegin', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="fx-f" viewBox="0 0 48 48">' +
+    '<g fill="var(--petal)" stroke="rgba(0,0,0,.28)" stroke-width="1.4">' +
+    [0, 72, 144, 216, 288].map(function (a) { return '<ellipse cx="24" cy="12" rx="7.5" ry="10" transform="rotate(' + a + ' 24 24)"/>'; }).join('') +
+    '</g><circle cx="24" cy="24" r="6" fill="var(--core)" stroke="rgba(0,0,0,.25)" stroke-width="1"/></symbol></defs></svg>');
 
-  document.getElementById('flowers-host').innerHTML = SPECIES.map(function (S, si) {
-    var title = S[0], key = S[1], groups = S[3];
-    var ns = groups.map(layout);
-    var N = ns.reduce(function (a, v) { return a + v; }, 0);
-    var m = Math.max.apply(null, ns);
-    var rows = groups.map(function (gr) { return gr.row + 1; });
-    var trees = groups.map(function (gr, gi) {
-      var dl = gi ? Math.min(rows[gi - 1], rows[gi]) : 0;
-      return '<div class="tree' + (gi ? ' hasdiv' : '') + '" style="--n:' + ns[gi] + ';--rows:' + rows[gi] + ';--dl:' + dl +
-        '" role="group" aria-label="' + esc(describe(gr)) + '"><div class="tcanvas">' + emit(gr, key) + '</div></div>';
-    }).join('');
-    return '<section class="board fboard" aria-labelledby="fb' + si + '"><header class="bar"><div class="bar-icon" aria-hidden="true">' +
-      '<svg width="32" height="32" viewBox="0 0 48 48" style="--petal:' + S[2] + ';--core:' + mix(S[2], 0.45, 0) + ';--hi:' + mix(S[2], 0.4, 255) +
-      '"><use href="#f-' + key + '"/></svg></div><h2 id="fb' + si + '" data-hl>' + esc(title) + ' breeding</h2></header>' +
-      '<div class="fgrid" style="--N:' + N + ';--m:' + m + '">' + trees + '</div></section>';
+  function chip(n) {
+    return '<span class="fx-n"><svg viewBox="0 0 48 48" style="--petal:' + (COL[n] || '#ccc') + '" aria-hidden="true"><use href="#fx-f"/></svg><span data-hl>' + esc(n) + '</span></span>';
+  }
+  host.innerHTML = COMBOS.map(function (S, si) {
+    var rows = S[2].length ? S[2].map(function (r) {
+      return '<li class="fx-row"><span class="fx-in">' + chip(r[0]) + '</span><span class="fx-op" aria-hidden="true">+</span><span class="fx-in">' + chip(r[1]) +
+        '</span><span class="fx-res"><span class="fx-op" aria-hidden="true">=</span><span class="fx-out">' + chip(r[2]) + '</span></span><span class="sr">' + esc(r[0] + ' plus ' + r[1] + ' makes ' + r[2]) + '</span></li>';
+    }).join('') : '<li class="fx-none" data-hl>No known combos yet.</li>';
+    return '<section class="fboard fx" style="--ac:' + S[1] + '" aria-labelledby="fx' + si + '"><h3 class="fx-t" id="fx' + si + '"><svg viewBox="0 0 48 48" style="--petal:' + S[1] +
+      '" aria-hidden="true"><use href="#fx-f"/></svg><span data-hl>' + esc(S[0]) + '</span></h3><ul class="fx-list">' + rows + '</ul></section>';
   }).join('');
 })();
 </script>
@@ -1921,7 +1790,7 @@
   function select(tab, push) {
     current = tab;
     input.value = queries[scope()];
-    input.placeholder = tab === 'crops' ? 'Search crops' : (window.matchMedia && window.matchMedia('(max-width: 720px)').matches ? 'Search recipes' : 'Search recipe names');
+    input.placeholder = tab === 'crops' ? 'Search crops' : tab === 'flowers' ? 'Search flowers' : (window.matchMedia && window.matchMedia('(max-width: 720px)').matches ? 'Search recipes' : 'Search recipe names');
     input.setAttribute('aria-label', input.placeholder);
     Object.keys(panels).forEach(function (k) { panels[k].hidden = k !== tab; });
     tabs.forEach(function (b) {

@@ -248,6 +248,27 @@
     .fx-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); row-gap: 6px; }
     .fx-res { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; padding-top: 6px; border-top: 1px dashed var(--card-line); }
   }
+  .nb-head { margin: 0 0 16px; }
+  .nb-head h2 { margin: 0 0 4px; font: 800 1.5rem/1.15 var(--font-display); color: var(--ink); }
+  .nb-head p { margin: 0; font-weight: 700; color: var(--ink-soft); }
+  .nb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 16px; align-items: start; }
+  .nb { --cbg: color-mix(in srgb, var(--cc) 38%, var(--mix)); --cln: color-mix(in srgb, var(--cc) 70%, var(--mix)); position: relative; display: flex; flex-direction: column; border-radius: 22px; border: 3px solid var(--cln); background: var(--card); overflow: hidden; }
+  .nb[hidden] { display: none; }
+  .nb-band { background: var(--cbg); padding: 18px 14px 0; display: flex; justify-content: center; align-items: flex-end; min-height: 74px; }
+  .nb-name { margin: 0 0 -16px; position: relative; padding: 6px 20px; border-radius: 999px; background: var(--bar); color: var(--bar-fg); font: 800 1.2rem/1.1 var(--font-display); border: 3px solid var(--cln); }
+  .nb-new { position: absolute; top: 12px; right: -2px; background: #e8486e; color: #fff; font: 800 .72rem/1 var(--font-body); letter-spacing: .06em; padding: 5px 10px 5px 12px; border-radius: 8px 0 0 8px; }
+  .nb-body { padding: 26px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
+  .nb-gifts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; }
+  .nb-gift { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font: 700 .86rem/1.2 var(--font-body); color: var(--ink); min-width: 0; }
+  .nb-gift svg { width: 40px; height: 40px; flex: none; }
+  .nb-line { margin: 0; font: 600 .9rem/1.45 var(--font-body); color: var(--ink); }
+  .nb-lbl { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 6px; font: 800 .74rem/1.3 var(--font-body); color: var(--ink); background: var(--tg-yel); border: 1px solid var(--tg-yel-ln); }
+  .nb-lbl.dis { background: color-mix(in srgb, #e05a5a 24%, var(--card)); border-color: color-mix(in srgb, #e05a5a 60%, var(--card)); }
+  .nb-tips { margin-top: 16px; padding: 14px 18px; border-radius: 18px; background: var(--card); border: 3px solid var(--card-line); max-width: 460px; }
+  .nb-tips[hidden] { display: none; }
+  .nb-tips h3 { margin: 0 0 6px; font: 800 1.1rem/1.2 var(--font-display); color: var(--ink); }
+  .nb-tips ul { margin: 0; padding-left: 18px; font-weight: 600; color: var(--ink); line-height: 1.5; }
+  .nb-credit { margin: 16px 0 0; font-size: .82rem; color: var(--ink-soft); text-align: center; }
   .rc-board { padding-bottom: 4px; }
   .card[hidden] { display: none; }
   .rc-tags { padding: 18px 20px 0; display: flex; flex-direction: column; gap: 10px; }
@@ -452,6 +473,7 @@
       <button type="button" role="tab" id="tab-flowers" data-tab="flowers" aria-selected="false" aria-controls="panel-flowers" tabindex="-1">Flower Breeding <span class="tcount" hidden></span></button>
       <button type="button" role="tab" id="tab-farming" data-tab="farming" aria-selected="false" aria-controls="panel-farming" tabindex="-1">Farming Info <span class="tcount" hidden></span></button>
       <button type="button" role="tab" id="tab-crops" data-tab="crops" aria-selected="false" aria-controls="panel-crops" tabindex="-1">Crops</button>
+      <button type="button" role="tab" id="tab-neighbors" data-tab="neighbors" aria-selected="false" aria-controls="panel-neighbors" tabindex="-1">Neighbors</button>
     </div>
     <div class="find">
     <p class="status" id="status" aria-live="polite">119 recipes</p>
@@ -1010,6 +1032,23 @@
   <div class="panel" id="panel-crops" role="tabpanel" aria-labelledby="tab-crops" hidden>
     <nav class="cr-nav" id="cr-nav" aria-label="Jump to a crop"></nav>
     <div class="more" id="crops-host"></div>
+  </div>
+  <div class="panel" id="panel-neighbors" role="tabpanel" aria-labelledby="tab-neighbors" hidden>
+    <header class="nb-head">
+      <h2>Every Neighbor&rsquo;s favorite gifts</h2>
+      <p>Now with Heyu, Medowlyn &amp; Rebella &middot; Season of Snowfall, from December 11 &middot; Snowfall Update</p>
+    </header>
+    <div class="nb-grid" id="nb-grid"></div>
+    <aside class="nb-tips" id="nb-tips" aria-labelledby="nb-tips-h">
+      <h3 id="nb-tips-h">Gift tips</h3>
+      <ul>
+        <li>Loved gifts give the biggest Bond boost</li>
+        <li>Disliked gifts get handed back (no Bond)</li>
+        <li>Check an item&rsquo;s tags in your backpack</li>
+        <li>New neighbors appear on Snowfall &ndash; Hexia islets</li>
+      </ul>
+    </aside>
+    <p class="nb-credit">Fan-made guide &middot; Gift info from Game8 &amp; community guides, Dec 2026 &middot; Check in-game profiles to confirm.</p>
   </div>
 </main>
 
@@ -1687,6 +1726,44 @@
 </script>
 
 <script>
+/* Neighbors: every card below is built from this list. Only the neighbor name is searchable. */
+(function () {
+  function esc(s) {
+    return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  /* name, color, new?, loved gifts, also likes, dislikes */
+  var N = [
+    ['Yunguo', '#7fcf5a', 0, ["Granny's Veggie Fried Rice", 'Bamboo Apple Slushie', 'Apple', 'Bamboo Log'], 'Bamboo items, Farm decor, Green, Red, Fertilizer', 'Black, Plastic'],
+    ['Isaki', '#f5c64a', 0, ['Kabuto Beetle', 'Rustic Dog House', 'Golden Daikabutomaru Statue', 'Kabuto Rice Bun'], 'Beetles, Yellow, Street decor, Wood, Sporty clothes', 'Fish, Classic clothes'],
+    ['Manna', '#f5a05a', 0, ['Peach Grove Master Wooden Dummy', 'Peach Grove Master Plum Blossom Poles', 'Professional Projector'], 'Black, White, Fruit dishes, Slippers', 'Cream Recycling Bin, Peppers'],
+    ['Dorjelang', '#c99a72', 0, ['Caterpillar Fungus Herbal Remedy', "Cloudherder's Hatmaking Chest"], 'Red, Orange, Romantic clothes, Natural fiber, Grilled dishes, Headwear, Seafood dishes', 'Beetles, Metal'],
+    ['Harpeno', '#8fb0dc', 0, ['Harborlight Signal Mood Light', 'Carapulcra Stew', 'Harborlight Charging Bookcase', 'EV Charging Station'], 'Shoes, Wood, Glasses, Multicolor', 'Laptop, Glass'],
+    ['Msafiri', '#d9c080', 0, ["Grainharvester's Haystacks", 'Yellowbloom Potted Cactus', 'Handmade Tabby Cat Plushie', 'Sunny Orange Sneakers', 'Golden Savanna Tumbleweed'], 'Brown, Grilled dishes, Natural fiber', 'Field & Orchard Salad, Bathtubs, Drinks'],
+    ['Tika', '#a6d64a', 0, ['Avocado', 'Chic Black Cat-Eye Sunglasses', 'Fruit Fiesta Donut', 'Avocuddle Experimental Planter Box'], 'Yarn, Wood, Green, Tree fruit, Farm decor, Fruit dishes', 'Wildgrass, Study supplies'],
+    ['Medowlyn', '#f59ac8', 1, ['Wildgrass', 'Cloudlet Cookies', 'Fluffy Clouds Plushie', 'Sleepymoon Nightgown'], 'Plushies, Blue, White, Flowers', 'Metal, Shore-dwellers, Seafood'],
+    ['Heyu', '#ee6a6a', 1, ['Leisurely Pause Tea Stove', 'Crane of Longevity Calligraphy Set', 'Di San Xian', 'Welcoming Pine Seed'], 'White, Bathtubs', 'Meat dishes'],
+    ['Rebella', '#62d0c8', 1, ['Goldflux Ore', 'BBQ Meatshrooms'], 'Green, Teal, Stone, Meat dishes', 'Veggie dishes, Plastic, Classic clothes']
+  ];
+  var grid = document.getElementById('nb-grid');
+  grid.insertAdjacentHTML('beforebegin', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="nb-g" viewBox="0 0 48 48">' +
+    '<rect x="7" y="19" width="34" height="23" rx="4" fill="var(--b)" stroke="rgba(0,0,0,.28)" stroke-width="1.6"/>' +
+    '<rect x="5" y="13" width="38" height="9" rx="3" fill="var(--b)" stroke="rgba(0,0,0,.28)" stroke-width="1.6"/>' +
+    '<rect x="21" y="13" width="6" height="29" fill="#fff" fill-opacity=".6"/>' +
+    '<path d="M24 13c-5-8-13-5-9 0zM24 13c5-8 13-5 9 0z" fill="#fff" fill-opacity=".6" stroke="rgba(0,0,0,.25)" stroke-width="1.2"/></symbol></defs></svg>');
+  grid.innerHTML = N.map(function (n, i) {
+    var gifts = n[3].map(function (g) {
+      return '<li class="nb-gift"><svg viewBox="0 0 48 48" style="--b:' + n[1] + '" aria-hidden="true"><use href="#nb-g"/></svg><span>' + esc(g) + '</span></li>';
+    }).join('');
+    return '<section class="nb" style="--cc:' + n[1] + '" aria-labelledby="nb' + i + '">' + (n[2] ? '<span class="nb-new">NEW</span>' : '') +
+      '<div class="nb-band"><h3 class="nb-name" id="nb' + i + '" data-hl>' + esc(n[0]) + '</h3></div>' +
+      '<div class="nb-body"><ul class="nb-gifts" aria-label="Favorite gifts">' + gifts + '</ul>' +
+      '<p class="nb-line"><span class="nb-lbl">Also likes</span>' + esc(n[4]) + '</p>' +
+      '<p class="nb-line"><span class="nb-lbl dis">Dislikes</span>' + esc(n[5]) + '</p></div></section>';
+  }).join('');
+})();
+</script>
+
+<script>
 (function () {
   var input = document.getElementById('q');
   var status = document.getElementById('status');
@@ -1695,8 +1772,12 @@
   var cropTargets = allTargets.filter(function (t) { return cropsPanel.contains(t); });
   var cropBoards = Array.prototype.slice.call(cropsPanel.querySelectorAll('.crb'));
   var cropChips = Array.prototype.slice.call(cropsPanel.querySelectorAll('.cr-chip'));
-  var targets = allTargets.filter(function (t) { return !cropsPanel.contains(t); });
-  var queries = { main: '', crops: '' };
+  var nbPanel = document.getElementById('panel-neighbors');
+  var nbTargets = allTargets.filter(function (t) { return nbPanel.contains(t); });
+  var nbCards = Array.prototype.slice.call(nbPanel.querySelectorAll('.nb'));
+  var nbTips = document.getElementById('nb-tips');
+  var targets = allTargets.filter(function (t) { return !cropsPanel.contains(t) && !nbPanel.contains(t); });
+  var queries = { main: '', crops: '', neighbors: '' };
   var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
   var fboards = Array.prototype.slice.call(document.querySelectorAll('.fboard'));
   var FLOWER_TOTAL = fboards.length;
@@ -1734,19 +1815,25 @@
       cropChips[i].hidden = !hit;
     });
   }
-  function scope() { return current === 'crops' ? 'crops' : 'main'; }
+  function filterNb(on) {
+    nbCards.forEach(function (c) { c.hidden = on && !c.querySelector('mark'); });
+    nbTips.hidden = on;
+  }
+  function scope() { return current === 'crops' ? 'crops' : current === 'neighbors' ? 'neighbors' : 'main'; }
   function run() {
     queries[scope()] = input.value;
     paint(targets, mainRe());
     paint(cropTargets, regexFor(queries.crops));
     filterCrops(!!regexFor(queries.crops));
+    paint(nbTargets, regexFor(queries.neighbors));
+    filterNb(!!regexFor(queries.neighbors));
     if (window.__setRecipeQuery) window.__setRecipeQuery(mainRe() ? queries.main : '');
     summarize();
   }
 
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs [role="tab"]'));
-  var panels = { recipes: document.getElementById('panel-recipes'), flowers: document.getElementById('panel-flowers'), farming: farmPanel, crops: cropsPanel };
-  var hashes = { recipes: 'recipes', flowers: 'flower-breeding', farming: 'farming-info', crops: 'crops' };
+  var panels = { recipes: document.getElementById('panel-recipes'), flowers: document.getElementById('panel-flowers'), farming: farmPanel, crops: cropsPanel, neighbors: nbPanel };
+  var hashes = { recipes: 'recipes', flowers: 'flower-breeding', farming: 'farming-info', crops: 'crops', neighbors: 'neighbors' };
   var current = 'recipes';
 
   function setBadge(tab, n) {
@@ -1758,6 +1845,14 @@
     return fboards.filter(function (bd) { return bd.querySelector('mark'); }).length;
   }
   function summarize() {
+    if (current === 'neighbors') {
+      setBadge('recipes', 0);
+      setBadge('flowers', 0);
+      var nk = nbCards.filter(function (c) { return !c.hidden; }).length;
+      status.textContent = !regexFor(queries.neighbors) ? nbCards.length + ' neighbors'
+        : nk ? nk + (nk === 1 ? ' neighbor matches' : ' neighbors match') : 'No neighbors match';
+      return;
+    }
     if (current === 'crops') {
       setBadge('recipes', 0);
       setBadge('flowers', 0);
@@ -1790,7 +1885,7 @@
   function select(tab, push) {
     current = tab;
     input.value = queries[scope()];
-    input.placeholder = tab === 'crops' ? 'Search crops' : tab === 'flowers' ? 'Search flowers' : (window.matchMedia && window.matchMedia('(max-width: 720px)').matches ? 'Search recipes' : 'Search recipe names');
+    input.placeholder = tab === 'crops' ? 'Search crops' : tab === 'neighbors' ? 'Search neighbors' : tab === 'flowers' ? 'Search flowers' : (window.matchMedia && window.matchMedia('(max-width: 720px)').matches ? 'Search recipes' : 'Search recipe names');
     input.setAttribute('aria-label', input.placeholder);
     Object.keys(panels).forEach(function (k) { panels[k].hidden = k !== tab; });
     tabs.forEach(function (b) {
@@ -1805,7 +1900,7 @@
   }
   function fromHash() {
     var h = location.hash.slice(1);
-    select(h === 'flower-breeding' ? 'flowers' : h === 'farming-info' ? 'farming' : h === 'crops' ? 'crops' : 'recipes', false);
+    select(h === 'flower-breeding' ? 'flowers' : h === 'farming-info' ? 'farming' : h === 'crops' ? 'crops' : h === 'neighbors' ? 'neighbors' : 'recipes', false);
   }
 
   document.addEventListener('tagfilter', summarize);

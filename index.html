@@ -156,7 +156,7 @@
   .cs-arrow { align-self: flex-start; margin-top: 7px; font: 900 1.3rem/1.2 var(--font-body); color: #c9533a; flex: none; }
   .cs-lbl { font: 600 .78rem/1.2 var(--font-body); color: var(--ink-soft); }
   .cs-out b { font: 900 .9rem/1.15 var(--font-display); color: var(--ink); overflow-wrap: anywhere; }
-  .cs-n { font: 700 .72rem/1 var(--font-body); color: color-mix(in srgb, #c0392b 78%, var(--ink)); }
+  .cs-n { font: 800 .78rem/1.1 var(--font-body); color: var(--wilt, #8a1a10); }
   @media (max-width: 860px) {
     .cs-cols { display: none; }
     .cs-row { grid-template-columns: minmax(0, 1fr); padding: 12px 10px; gap: 8px; }
@@ -1732,6 +1732,7 @@
     --badge: #bdf3ee; --badge-ink: #08454f;
     --mark: #fff6a0; --mark-ink: #08353f; --focus: #0a8d99;
     --pool-grout: rgba(255, 255, 255, .62); --pool-glow: rgba(0, 150, 160, .22);
+    --wilt: #86160c;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -1741,6 +1742,7 @@
       --badge: #1c6f78; --badge-ink: #e6fffb;
       --mark: #f0e070; --mark-ink: #04242b; --focus: #7ee8ee;
       --pool-grout: rgba(126, 232, 238, .10); --pool-glow: rgba(60, 220, 230, .20);
+      --wilt: #ffc9bf;
     }
   }
   :root[data-theme="dark"] {
@@ -1750,6 +1752,7 @@
     --badge: #1c6f78; --badge-ink: #e6fffb;
     --mark: #f0e070; --mark-ink: #04242b; --focus: #7ee8ee;
     --pool-grout: rgba(126, 232, 238, .10); --pool-glow: rgba(60, 220, 230, .20);
+    --wilt: #ffc9bf;
   }
   body {
     background-color: var(--bg);
@@ -1774,6 +1777,12 @@
   .cs-step.rare { background: color-mix(in srgb, #b9a3e3 32%, var(--card)); }
   .nb { box-shadow: 0 0 0 3px var(--pool-grout), 0 10px 26px var(--pool-glow); }
   .status, .find .status { color: var(--ink-soft); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .cs-step.rare { background: color-mix(in srgb, #9b86d6 24%, var(--card)); }
+    :root:not([data-theme="light"]) .cs-step.gold { background: color-mix(in srgb, #e0b43a 20%, var(--card)); }
+  }
+  :root[data-theme="dark"] .cs-step.rare { background: color-mix(in srgb, #9b86d6 24%, var(--card)); }
+  :root[data-theme="dark"] .cs-step.gold { background: color-mix(in srgb, #e0b43a 20%, var(--card)); }
 </style>
 </body>
 </html>

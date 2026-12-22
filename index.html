@@ -1891,6 +1891,37 @@
   }
   :root[data-theme="dark"] .cs-step.rare { background: color-mix(in srgb, #9b86d6 24%, var(--card)); }
   :root[data-theme="dark"] .cs-step.gold { background: color-mix(in srgb, #e0b43a 20%, var(--card)); }
+  /* Floating back-to-top button, shared by every tab. */
+  .to-top { position: fixed; z-index: 20; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 18px; border-radius: 999px; cursor: pointer;
+    border: 2px solid var(--bar-fg); background: #0e6b78; color: #eafffc; font: 800 .95rem/1 var(--font-body); box-shadow: 0 6px 20px rgba(0, 50, 60, .4);
+    transition: opacity .2s, transform .2s, visibility .2s; }
+  .to-top svg { width: 18px; height: 18px; }
+  .to-top.off { opacity: 0; visibility: hidden; transform: translateY(12px); }
+  .to-top:hover { background: #0a5560; }
+  .to-top:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  main.wrap { padding-bottom: 64px; }
+  /* Phones: a small round button on the left, clear of the Need checkboxes. */
+  @media (max-width: 860px) {
+    .to-top { right: auto; left: calc(12px + env(safe-area-inset-left, 0px)); width: 48px; padding: 0; justify-content: center; }
+    .to-top span { display: none; }
+  }
 </style>
+<button type="button" class="to-top off" id="to-top" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7"/></svg><span>Back to top</span></button>
+<script>
+(function () {
+  var btn = document.getElementById('to-top');
+  function update() { btn.classList.toggle('off', window.scrollY < 400); }
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  btn.addEventListener('click', function () {
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var tab = document.querySelector('.tabs [aria-selected="true"]');
+    if (tab) tab.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+  });
+  update();
+})();
+</script>
 </body>
 </html>

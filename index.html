@@ -185,6 +185,21 @@
   .cs-rec.target { outline: 3px solid var(--bar); outline-offset: 3px; border-radius: 12px; }
   .cs-rec.need:not(.target) { outline: 3px dashed var(--focus); outline-offset: 3px; border-radius: 12px; }
   .cs-row.cs-off, .cs-sheet.cs-off { display: none; }
+  .nb-pick { margin: 0 0 16px; padding: 10px 14px; border-radius: 16px; background: var(--card); border: 2px solid var(--card-line); }
+  .nb-pick-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+  .nb-pick-count { font: 700 .9rem/1.3 var(--font-body); color: var(--ink-soft); }
+  .nb-pick button { cursor: pointer; font: 800 .9rem/1.1 var(--font-body); min-height: 40px; border-radius: 999px; }
+  .nb-pick button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  #nb-pick-toggle { padding: 8px 18px; border: 0; background: #0e6b78; color: #eafffc; }
+  .nb-pick-hint { margin: 12px 0 10px; font: 600 .9rem/1.35 var(--font-body); color: var(--ink-soft); }
+  .nb-pick-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .nb-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px 4px 6px; border: 2px solid #14163a; background: var(--pill); color: #14163a; }
+  .nb-chip img { height: 30px; width: auto; }
+  .nb-chip[aria-pressed="false"] { background: transparent; border: 2px dashed var(--ink-soft); color: var(--ink-soft); text-decoration: line-through; }
+  .nb-chip[aria-pressed="false"] img { filter: grayscale(1); opacity: .5; }
+  .nb-pick-acts { display: flex; gap: 8px; margin-top: 12px; }
+  .nb-pick-acts button { padding: 6px 14px; border: 2px solid var(--card-line); background: var(--board); color: var(--ink); }
+  .nb-empty { margin: 0 0 16px; padding: 16px; text-align: center; border-radius: 16px; background: var(--card); color: var(--ink); font: 700 1rem/1.4 var(--font-body); }
   .nb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 238px), 1fr)); gap: 14px; align-items: start; }
   .nb { position: relative; display: flex; flex-direction: column; border-radius: 22px; border: 3px solid var(--pill); overflow: hidden; color: #fff;
     background: linear-gradient(180deg, var(--hd) 0%, color-mix(in srgb, var(--hd) 55%, #0c0f24) 50%, #0c0f24 100%); }
@@ -891,6 +906,15 @@
   </div>
 
   <div class="panel" id="panel-neighbors" role="tabpanel" aria-labelledby="tab-neighbors" hidden>
+    <div class="nb-pick">
+      <div class="nb-pick-bar"><button type="button" id="nb-pick-toggle" aria-expanded="false" aria-controls="nb-pick-body">Choose neighbors</button><span class="nb-pick-count" id="nb-pick-count"></span></div>
+      <div id="nb-pick-body" hidden>
+        <p class="nb-pick-hint">Tap a neighbor to show or hide their card. Your choice is saved in this browser.</p>
+        <div class="nb-pick-list" id="nb-pick-list" role="group" aria-label="Neighbors to show"></div>
+        <div class="nb-pick-acts"><button type="button" id="nb-all">Show all</button><button type="button" id="nb-none">Hide all</button></div>
+      </div>
+    </div>
+    <p class="nb-empty" id="nb-empty" hidden>All neighbors are hidden. Open &ldquo;Choose neighbors&rdquo; and tap the ones you have.</p>
     <div class="nb-grid" id="nb-grid"></div>
   </div>
 </main>
@@ -1684,7 +1708,7 @@
     var gifts = n[5].map(function (g, j) {
       return '<li class="nb-gift"><img src="' + IMG[n[1]].i[j] + '" alt="" width="44" height="44"><span>' + esc(g) + '</span></li>';
     }).join('');
-    return '<section class="nb" style="--hd:' + n[2] + ';--pill:' + n[3] + '" aria-labelledby="nb' + i + '">' + (n[4] ? '<span class="nb-new">NEW</span>' : '') +
+    return '<section class="nb" data-key="' + n[1] + '" style="--hd:' + n[2] + ';--pill:' + n[3] + '" aria-labelledby="nb' + i + '">' + (n[4] ? '<span class="nb-new">NEW</span>' : '') +
       '<div class="nb-top"><img class="nb-pic" src="' + IMG[n[1]].p + '" alt=""></div>' +
       '<h3 class="nb-name" id="nb' + i + '" data-hl>' + esc(n[0]) + '</h3>' +
       '<div class="nb-panel"><p class="nb-loved"><span aria-hidden="true">&#9829;</span> Loved gifts</p>' +
@@ -1696,6 +1720,9 @@
   var tips = '<aside class="nb-tips" id="nb-tips" aria-labelledby="nb-tips-h"><h3 id="nb-tips-h">Gift tips</h3><ul>' +
     TIPS.map(function (t) { return '<li><b>' + t[0] + '</b>' + t[1] + '</li>'; }).join('') + '</ul></aside>';
   grid.innerHTML = cards + tips;
+  document.getElementById('nb-pick-list').innerHTML = NB.map(function (n) {
+    return '<button type="button" class="nb-chip" data-key="' + n[1] + '" aria-pressed="true" style="--pill:' + n[3] + '"><img src="' + IMG[n[1]].p + '" alt="">' + esc(n[0]) + '</button>';
+  }).join('');
 })();
 </script>
 
@@ -1740,9 +1767,40 @@
     });
   }
   function filterNb(on) {
-    nbCards.forEach(function (c) { c.hidden = on && !c.querySelector('mark'); });
+    /* A name search looks through every neighbor, hidden ones included. */
+    nbCards.forEach(function (c) { c.hidden = on ? !c.querySelector('mark') : !!nbHidden[c.getAttribute('data-key')]; });
     nbTips.hidden = on;
+    document.getElementById('nb-empty').hidden = on || nbShown() > 0;
   }
+  /* Neighbors the reader has switched off, saved in this browser. */
+  var NB_KEY = 'petit-planet-hidden-neighbors', nbHidden = {};
+  try { (JSON.parse(localStorage.getItem(NB_KEY) || '[]') || []).forEach(function (k) { nbHidden[k] = true; }); } catch (err) {}
+  function nbShown() { return nbCards.filter(function (c) { return !nbHidden[c.getAttribute('data-key')]; }).length; }
+  var nbChips = Array.prototype.slice.call(document.querySelectorAll('.nb-chip'));
+  function syncPick() {
+    nbChips.forEach(function (b) { b.setAttribute('aria-pressed', nbHidden[b.getAttribute('data-key')] ? 'false' : 'true'); });
+    document.getElementById('nb-pick-count').textContent = 'Showing ' + nbShown() + ' of ' + nbCards.length;
+  }
+  function pickChanged() {
+    try { localStorage.setItem(NB_KEY, JSON.stringify(Object.keys(nbHidden))); } catch (err) {}
+    syncPick(); filterNb(!!regexFor(queries.neighbors)); summarize();
+  }
+  nbChips.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-key');
+      if (nbHidden[k]) delete nbHidden[k]; else nbHidden[k] = true;
+      pickChanged();
+    });
+  });
+  document.getElementById('nb-all').addEventListener('click', function () { nbHidden = {}; pickChanged(); });
+  document.getElementById('nb-none').addEventListener('click', function () { nbCards.forEach(function (c) { nbHidden[c.getAttribute('data-key')] = true; }); pickChanged(); });
+  document.getElementById('nb-pick-toggle').addEventListener('click', function () {
+    var body = document.getElementById('nb-pick-body'), open = body.hidden;
+    body.hidden = !open;
+    this.setAttribute('aria-expanded', String(open));
+    this.textContent = open ? 'Done' : 'Choose neighbors';
+  });
+  syncPick();
   var fsheets = Array.prototype.slice.call(document.querySelectorAll('.cs-sheet'));
   /* While a flower search has matches, only the flowers that match stay on screen. */
   function filterFlowers(on) {
@@ -1781,7 +1839,7 @@
       setBadge('recipes', 0);
       setBadge('flowers', 0);
       var nk = nbCards.filter(function (c) { return !c.hidden; }).length;
-      status.textContent = !regexFor(queries.neighbors) ? nbCards.length + ' neighbors'
+      status.textContent = !regexFor(queries.neighbors) ? nbShown() + (nbShown() === 1 ? ' neighbor' : ' neighbors')
         : nk ? nk + (nk === 1 ? ' neighbor matches' : ' neighbors match') : 'No neighbors match';
       return;
     }
